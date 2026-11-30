@@ -1,7 +1,7 @@
 package com.stencilia.stenciliaback.appointment.dto
 
 import com.stencilia.stenciliaback.appointment.entity.Appointment
-import com.stencilia.stenciliaback.appointment.entity.TattooStyle
+import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.artist.entity.TattooArtist
 import com.stencilia.stenciliaback.client.entity.TattooClient
 import jakarta.validation.Valid
@@ -47,7 +47,7 @@ data class AppointmentFormRequestDto(
         firstTattoo = this.firstTattoo,
         coverUp = this.coverUp,
         color = this.color,
-        style = this.style.takeIf { flashId == null }
+        style = this.style ?: TattooStyle.OTHER_UNKNOWN
     )
 
 }

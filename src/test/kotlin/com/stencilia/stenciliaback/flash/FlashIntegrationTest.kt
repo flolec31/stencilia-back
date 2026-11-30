@@ -6,6 +6,7 @@ import com.stencilia.stenciliaback.artist.entity.TattooArtist
 import com.stencilia.stenciliaback.artist.repository.TattooArtistRepository
 import com.stencilia.stenciliaback.auth.Role
 import com.stencilia.stenciliaback.auth.service.JwtService
+import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.flash.entity.Flash
 import com.stencilia.stenciliaback.flash.repository.FlashRepository
 import org.assertj.core.api.Assertions.assertThat
@@ -104,11 +105,12 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
 
     private fun pngImage() = MockMultipartFile("image", "flash.png", "image/png", ByteArray(100))
 
-    private fun createFlash(token: String?, image: MockMultipartFile? = pngImage(), caption: String? = "Serpent") =
+    private fun createFlash(token: String?, image: MockMultipartFile? = pngImage(), caption: String? = "Serpent", style: String? = null) =
         mockMvc.perform(
             multipart("/artists/me/flashes")
                 .apply { image?.let { file(it) } }
                 .apply { caption?.let { param("caption", it) } }
+                .apply { style?.let { param("style", it) } }
                 .apply { token?.let { header("Authorization", "Bearer $it") } }
         )
 
@@ -169,6 +171,34 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
         val artist = createActivatedArtist()
 
         createFlash(tokenFor(artist), caption = "a".repeat(256)).andExpect(status().isBadRequest)
+
+        assertThat(flashRepository.count()).isZero()
+    }
+
+    @Test
+    fun `create flash with a style saves and returns it`() {
+        val artist = createActivatedArtist()
+
+        createFlash(tokenFor(artist), style = "BLACKWORK")
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.style").value("BLACKWORK"))
+
+        mockMvc.perform(get("/artists/me/flashes").header("Authorization", "Bearer ${tokenFor(artist)}"))
+            .andExpect(jsonPath("$[0].style").value("BLACKWORK"))
+        mockMvc.perform(get("/artists/${artist.slug}"))
+            .andExpect(jsonPath("$.flashes[0].style").value("BLACKWORK"))
+    }
+
+    @Test
+    fun `create flash without a style defaults to OTHER_UNKNOWN`() {
+        createFlash(tokenFor(createActivatedArtist()))
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.style").value("OTHER_UNKNOWN"))
+    }
+
+    @Test
+    fun `create flash with an unknown style returns 400 and saves nothing`() {
+        createFlash(tokenFor(createActivatedArtist()), style = "CUBISM").andExpect(status().isBadRequest)
 
         assertThat(flashRepository.count()).isZero()
     }
@@ -320,7 +350,7 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
 
     @ParameterizedTest
     @ValueSource(strings = ["""{"caption":null}""", "{}", """{"caption":""}""", """{"caption":"   "}"""])
-    fun `update caption with null, missing or blank returns 400 and keeps the old caption`(body: String) {
+    fun `update with a blank caption or nothing to change returns 400 and keeps the old caption`(body: String) {
         val artist = createActivatedArtist()
         val flash = saveFlash(artist, 0, "old")
 
@@ -362,6 +392,76 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
         ).andExpect(status().isBadRequest)
 
         assertThat(flashRepository.findById(flash.id).get().caption).isEqualTo("old")
+    }
+
+    private fun update(artist: TattooArtist, flashId: UUID, body: String) =
+        mockMvc.perform(
+            patch("/artists/me/flashes/$flashId")
+                .header("Authorization", "Bearer ${tokenFor(artist)}")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+        )
+
+    @Test
+    fun `update changes the style`() {
+        val artist = createActivatedArtist()
+        val flash = saveFlash(artist, 0)
+
+        update(artist, flash.id, """{"style":"BLACKWORK"}""")
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.style").value("BLACKWORK"))
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["""{"caption":"new"}""", """{"caption":"new","style":null}"""])
+    fun `update without a style keeps the current one`(body: String) {
+        val artist = createActivatedArtist()
+        val flash = saveFlash(artist, 0)
+        update(artist, flash.id, """{"style":"BLACKWORK"}""").andExpect(status().isOk)
+
+        update(artist, flash.id, body)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.style").value("BLACKWORK"))
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["""{"style":"BLACKWORK"}""", """{"caption":null,"style":"BLACKWORK"}"""])
+    fun `update without a caption keeps the current one`(body: String) {
+        val artist = createActivatedArtist()
+        val flash = saveFlash(artist, 0, "old")
+
+        update(artist, flash.id, body)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.caption").value("old"))
+            .andExpect(jsonPath("$.style").value("BLACKWORK"))
+    }
+
+    @Test
+    fun `update with a blank caption returns 400 and changes nothing even with a style`() {
+        val artist = createActivatedArtist()
+        val flash = saveFlash(artist, 0, "old")
+
+        update(artist, flash.id, """{"caption":"   ","style":"BLACKWORK"}""").andExpect(status().isBadRequest)
+
+        val saved = flashRepository.findById(flash.id).get()
+        assertThat(saved.caption).isEqualTo("old")
+        assertThat(saved.style).isEqualTo(TattooStyle.OTHER_UNKNOWN)
+    }
+
+    @Test
+    fun `update accepts a caption on several lines`() {
+        val artist = createActivatedArtist()
+
+        update(artist, saveFlash(artist, 0).id, """{"caption":"Serpent\net pivoines"}""")
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.caption").value("Serpent\net pivoines"))
+    }
+
+    @Test
+    fun `update with an unknown style returns 400`() {
+        val artist = createActivatedArtist()
+
+        update(artist, saveFlash(artist, 0).id, """{"style":"CUBISM"}""").andExpect(status().isBadRequest)
     }
 
     @Test

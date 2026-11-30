@@ -4,7 +4,7 @@ import com.stencilia.stenciliaback.AbstractIntegrationTest
 import com.stencilia.stenciliaback.alert.entity.TestAccount
 import com.stencilia.stenciliaback.alert.repository.TestAccountRepository
 import com.stencilia.stenciliaback.appointment.entity.Appointment
-import com.stencilia.stenciliaback.appointment.entity.TattooStyle
+import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.appointment.repository.AppointmentRepository
 import com.stencilia.stenciliaback.artist.entity.TattooArtist
 import com.stencilia.stenciliaback.artist.repository.TattooArtistRepository

@@ -4,7 +4,7 @@ import com.stencilia.stenciliaback.alert.event.AdminAlertEventListener
 import com.stencilia.stenciliaback.alert.repository.TestAccountRepository
 import com.stencilia.stenciliaback.alert.service.AdminAlertService
 import com.stencilia.stenciliaback.appointment.entity.Appointment
-import com.stencilia.stenciliaback.appointment.entity.TattooStyle
+import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.appointment.event.AppointmentRequestVerifiedEvent
 import com.stencilia.stenciliaback.artist.entity.TattooArtist
 import com.stencilia.stenciliaback.auth.artist.event.ArtistVerifiedEvent

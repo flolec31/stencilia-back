@@ -2,6 +2,7 @@ package com.stencilia.stenciliaback.appointment.entity
 
 import com.stencilia.stenciliaback.artist.entity.TattooArtist
 import com.stencilia.stenciliaback.client.entity.TattooClient
+import com.stencilia.stenciliaback.common.TattooStyle
 import jakarta.persistence.*
 import java.time.Instant
 import java.util.*
@@ -18,7 +19,7 @@ class Appointment(
     var firstTattoo: Boolean,
     var coverUp: Boolean,
     var color: Boolean,
-    @Enumerated(EnumType.STRING) var style: TattooStyle?,
+    @Enumerated(EnumType.STRING) var style: TattooStyle,
     var submittedAt: Instant = Instant.now(),
     var verifiedAt: Instant? = null,
     var new: Boolean = true,

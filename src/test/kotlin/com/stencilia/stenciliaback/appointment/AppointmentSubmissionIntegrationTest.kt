@@ -3,7 +3,7 @@ package com.stencilia.stenciliaback.appointment
 import com.stencilia.stenciliaback.alert.entity.TestAccount
 import com.stencilia.stenciliaback.alert.repository.TestAccountRepository
 import com.stencilia.stenciliaback.alert.service.AdminAlertService
-import com.stencilia.stenciliaback.appointment.entity.TattooStyle
+import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.email.service.EmailService
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach

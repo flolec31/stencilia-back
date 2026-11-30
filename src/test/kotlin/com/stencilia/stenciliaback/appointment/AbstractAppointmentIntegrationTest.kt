@@ -2,7 +2,7 @@ package com.stencilia.stenciliaback.appointment
 
 import com.stencilia.stenciliaback.AbstractIntegrationTest
 import com.stencilia.stenciliaback.appointment.entity.Appointment
-import com.stencilia.stenciliaback.appointment.entity.TattooStyle
+import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.appointment.repository.AppointmentRepository
 import com.stencilia.stenciliaback.appointment.repository.ReferenceRepository
 import com.stencilia.stenciliaback.artist.entity.TattooArtist

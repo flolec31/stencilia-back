@@ -1,7 +1,7 @@
 package com.stencilia.stenciliaback.appointment.dto
 
 import com.stencilia.stenciliaback.appointment.entity.Appointment
-import com.stencilia.stenciliaback.appointment.entity.TattooStyle
+import com.stencilia.stenciliaback.common.TattooStyle
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.*
@@ -14,7 +14,7 @@ data class ClientAppointmentDetailsResponseDto(
     val firstTattoo: Boolean,
     val coverUp: Boolean,
     val color: Boolean,
-    val style: TattooStyle?,
+    val style: TattooStyle,
     val receivedAt: LocalDate,
     val references: List<ReferenceDetailsResponseDto>,
     val artistName: String,

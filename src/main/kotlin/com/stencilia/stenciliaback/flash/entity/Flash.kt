@@ -1,7 +1,10 @@
 package com.stencilia.stenciliaback.flash.entity
 
 import com.stencilia.stenciliaback.artist.entity.TattooArtist
+import com.stencilia.stenciliaback.common.TattooStyle
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
@@ -17,6 +20,7 @@ class Flash(
     var artist: TattooArtist,
     var imageKey: String,
     var caption: String,
+    @Enumerated(EnumType.STRING) var style: TattooStyle = TattooStyle.OTHER_UNKNOWN,
     var position: Int,
     var createdAt: Instant = Instant.now(),
 )

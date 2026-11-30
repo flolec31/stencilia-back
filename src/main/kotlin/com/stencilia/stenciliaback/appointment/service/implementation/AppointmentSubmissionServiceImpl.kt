@@ -46,6 +46,7 @@ class AppointmentSubmissionServiceImpl(
             val flashCopy = flashService.copyForRequest(artist.id, flashId)
             appointment.flashImageKey = flashCopy.imageKey
             appointment.flashCaption = flashCopy.caption
+            appointment.style = flashCopy.style
         }
         eventPublisher.publishEvent(AppointmentRequestSubmittedEvent(appointment))
     }

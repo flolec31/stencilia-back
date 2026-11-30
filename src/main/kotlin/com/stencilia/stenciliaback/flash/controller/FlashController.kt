@@ -1,6 +1,7 @@
 package com.stencilia.stenciliaback.flash.controller
 
-import com.stencilia.stenciliaback.flash.dto.FlashCaptionRequestDto
+import com.stencilia.stenciliaback.common.TattooStyle
+import com.stencilia.stenciliaback.flash.dto.FlashUpdateRequestDto
 import com.stencilia.stenciliaback.flash.dto.FlashOrderRequestDto
 import com.stencilia.stenciliaback.flash.dto.FlashResponseDto
 import com.stencilia.stenciliaback.flash.service.FlashService
@@ -33,16 +34,17 @@ class FlashController(
         authentication: JwtAuthenticationToken,
         @RequestParam("image") image: MultipartFile,
         @RequestParam @NotBlank @Size(max = 255) caption: String,
+        @RequestParam(defaultValue = "OTHER_UNKNOWN") style: TattooStyle,
     ): FlashResponseDto =
-        flashService.create(authentication.subjectId, image, caption)
+        flashService.create(authentication.subjectId, image, caption, style)
 
     @PatchMapping("/{flashId}")
-    fun updateCaption(
+    fun update(
         authentication: JwtAuthenticationToken,
         @PathVariable flashId: UUID,
-        @Valid @RequestBody request: FlashCaptionRequestDto,
+        @Valid @RequestBody request: FlashUpdateRequestDto,
     ): FlashResponseDto =
-        flashService.updateCaption(authentication.subjectId, flashId, request.caption)
+        flashService.update(authentication.subjectId, flashId, request.caption, request.style)
 
     @DeleteMapping("/{flashId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

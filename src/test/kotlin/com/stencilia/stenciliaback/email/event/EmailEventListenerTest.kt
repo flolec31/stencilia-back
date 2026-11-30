@@ -1,7 +1,7 @@
 package com.stencilia.stenciliaback.email.event
 
 import com.stencilia.stenciliaback.appointment.entity.Appointment
-import com.stencilia.stenciliaback.appointment.entity.TattooStyle
+import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.appointment.event.AppointmentLinksRequested
 import com.stencilia.stenciliaback.appointment.event.AppointmentRequestSubmittedEvent
 import com.stencilia.stenciliaback.appointment.event.AppointmentRequestVerifiedEvent

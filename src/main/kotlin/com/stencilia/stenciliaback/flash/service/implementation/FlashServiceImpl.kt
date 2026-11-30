@@ -1,6 +1,7 @@
 package com.stencilia.stenciliaback.flash.service.implementation
 
 import com.stencilia.stenciliaback.artist.service.TattooArtistService
+import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.flash.dto.FlashResponseDto
 import com.stencilia.stenciliaback.flash.entity.Flash
 import com.stencilia.stenciliaback.flash.exception.*
@@ -31,7 +32,7 @@ class FlashServiceImpl(
             .map { FlashResponseDto(it, storageService.getSignedUrl(it.imageKey)) }
 
     @Transactional
-    override fun create(artistId: UUID, image: MultipartFile, caption: String): FlashResponseDto {
+    override fun create(artistId: UUID, image: MultipartFile, caption: String, style: TattooStyle): FlashResponseDto {
         val artist = tattooArtistService.findById(artistId)
         val flashes = flashRepository.findByArtistIdOrderByPositionAsc(artistId)
         if (flashes.size >= MAX_FLASHES) throw FlashLimitReachedException()
@@ -41,6 +42,7 @@ class FlashServiceImpl(
                 artist = artist,
                 imageKey = upload.key,
                 caption = caption,
+                style = style,
                 // One below the lowest position puts it first without renumbering; gaps and negatives
                 // are harmless since positions only sort, and the next reorder rewrites them to 0..n-1.
                 position = (flashes.firstOrNull()?.position ?: 1) - 1,
@@ -50,9 +52,10 @@ class FlashServiceImpl(
     }
 
     @Transactional
-    override fun updateCaption(artistId: UUID, flashId: UUID, caption: String): FlashResponseDto {
+    override fun update(artistId: UUID, flashId: UUID, caption: String?, style: TattooStyle?): FlashResponseDto {
         val flash = findOwnedFlash(artistId, flashId)
-        flash.caption = caption
+        caption?.let { flash.caption = it }
+        style?.let { flash.style = it }
         return FlashResponseDto(flash, storageService.getSignedUrl(flash.imageKey))
     }
 
@@ -82,7 +85,7 @@ class FlashServiceImpl(
         } catch (e: Exception) {
             throw ImageUploadFailedException(e)
         }
-        return FlashCopy(copyKey, flash.caption)
+        return FlashCopy(copyKey, flash.caption, flash.style)
     }
 
     private fun findOwnedFlash(artistId: UUID, flashId: UUID): Flash =

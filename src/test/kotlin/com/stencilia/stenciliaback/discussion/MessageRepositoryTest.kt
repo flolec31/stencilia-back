@@ -2,7 +2,7 @@ package com.stencilia.stenciliaback.discussion
 
 import com.stencilia.stenciliaback.appointment.AbstractAppointmentIntegrationTest
 import com.stencilia.stenciliaback.appointment.entity.Appointment
-import com.stencilia.stenciliaback.appointment.entity.TattooStyle
+import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.artist.entity.TattooArtist
 import com.stencilia.stenciliaback.client.entity.TattooClient
 import com.stencilia.stenciliaback.discussion.entity.Message

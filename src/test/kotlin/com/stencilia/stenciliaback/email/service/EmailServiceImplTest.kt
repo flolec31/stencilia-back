@@ -1,7 +1,7 @@
 package com.stencilia.stenciliaback.email.service
 
 import com.stencilia.stenciliaback.appointment.entity.Appointment
-import com.stencilia.stenciliaback.appointment.entity.TattooStyle
+import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.artist.entity.TattooArtist
 import com.stencilia.stenciliaback.client.entity.TattooClient
 import com.stencilia.stenciliaback.email.client.ResendEmailClient

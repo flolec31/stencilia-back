@@ -66,11 +66,12 @@ class FlashRequestIntegrationTest : AbstractAppointmentIntegrationTest() {
         s3Client.headObject { it.bucket(bucket).key(key) }.contentType()
 
     /* Goes through the upload endpoint so that the flash image really exists in storage. */
-    private fun createFlash(artist: TattooArtist, caption: String = "Serpent"): Flash {
+    private fun createFlash(artist: TattooArtist, caption: String = "Serpent", style: String? = null): Flash {
         mockMvc.perform(
             multipart("/artists/me/flashes")
                 .file(MockMultipartFile("image", "flash.png", "image/png", ByteArray(100)))
                 .param("caption", caption)
+                .apply { style?.let { param("style", it) } }
                 .header("Authorization", "Bearer ${jwtService.generateAccessToken(artist.id, Role.ARTIST)}")
         ).andExpect(status().isCreated)
         return flashRepository.findByArtistIdOrderByPositionAsc(artist.id).first()
@@ -142,12 +143,30 @@ class FlashRequestIntegrationTest : AbstractAppointmentIntegrationTest() {
     }
 
     @Test
-    fun `submit with a flash ignores the style`() {
-        val flash = createFlash(createActivatedArtist())
+    fun `submit with a flash takes the style of the flash`() {
+        val flash = createFlash(createActivatedArtist(), style = "BLACKWORK")
+
+        submit(form("flashId" to flash.id)).andExpect(status().isCreated)
+
+        assertThat(savedRequest().style.name).isEqualTo("BLACKWORK")
+    }
+
+    @Test
+    fun `submit with a flash ignores the style sent by the client`() {
+        val flash = createFlash(createActivatedArtist(), style = "BLACKWORK")
 
         submit(form("flashId" to flash.id, "style" to "REALISM")).andExpect(status().isCreated)
 
-        assertThat(savedRequest().style).isNull()
+        assertThat(savedRequest().style.name).isEqualTo("BLACKWORK")
+    }
+
+    @Test
+    fun `submit with a flash without a style saves OTHER_UNKNOWN`() {
+        val flash = createFlash(createActivatedArtist())
+
+        submit(form("flashId" to flash.id)).andExpect(status().isCreated)
+
+        assertThat(savedRequest().style.name).isEqualTo("OTHER_UNKNOWN")
     }
 
     @Test
