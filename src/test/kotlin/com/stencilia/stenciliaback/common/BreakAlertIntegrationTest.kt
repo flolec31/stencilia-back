@@ -2,7 +2,7 @@ package com.stencilia.stenciliaback.common
 
 import com.stencilia.stenciliaback.AbstractIntegrationTest
 import com.stencilia.stenciliaback.alert.service.AdminAlertService
-import com.stencilia.stenciliaback.artist.service.TattooArtistService
+import com.stencilia.stenciliaback.publicprofile.service.PublicProfileService
 import com.stencilia.stenciliaback.storage.exception.ImageUploadFailedException
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.verify
@@ -27,11 +27,11 @@ class BreakAlertIntegrationTest : AbstractIntegrationTest() {
     @Autowired lateinit var mockMvc: MockMvc
 
     @MockitoBean lateinit var adminAlertService: AdminAlertService
-    @MockitoBean lateinit var tattooArtistService: TattooArtistService
+    @MockitoBean lateinit var publicProfileService: PublicProfileService
 
     @Test
     fun `a 5xx from an endpoint alerts the admin with method, path and exception type`() {
-        whenever(tattooArtistService.getProfileBySlug("jane-ink")).thenThrow(RuntimeException("boom"))
+        whenever(publicProfileService.getPublicProfile("jane-ink")).thenThrow(RuntimeException("boom"))
 
         mockMvc.perform(get("/artists/jane-ink")).andExpect(status().isInternalServerError)
 
@@ -40,7 +40,7 @@ class BreakAlertIntegrationTest : AbstractIntegrationTest() {
 
     @Test
     fun `a server-side failure that has its own 5xx exception type still alerts via the catch-all`() {
-        whenever(tattooArtistService.getProfileBySlug("jane-ink"))
+        whenever(publicProfileService.getPublicProfile("jane-ink"))
             .thenThrow(ImageUploadFailedException(RuntimeException("storage down")))
 
         mockMvc.perform(get("/artists/jane-ink")).andExpect(status().isInternalServerError)

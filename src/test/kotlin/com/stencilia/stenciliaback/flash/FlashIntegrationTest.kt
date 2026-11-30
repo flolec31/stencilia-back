@@ -256,12 +256,40 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
         mockMvc.perform(get("/artists/me/flashes")).andExpect(status().isUnauthorized)
     }
 
+    // --- flashes in profiles ---
+
     @Test
-    fun `public profile does not expose flashes`() {
+    fun `public profile returns the artist flashes in display order`() {
         val artist = createActivatedArtist()
-        saveFlash(artist, 0, "hidden")
+        val second = saveFlash(artist, 1, "second")
+        val first = saveFlash(artist, 0, "first")
 
         mockMvc.perform(get("/artists/${artist.slug}"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.profile.artistName").value("Test Artist"))
+            .andExpect(jsonPath("$.flashes.length()").value(2))
+            .andExpect(jsonPath("$.flashes[0].id").value(first.id.toString()))
+            .andExpect(jsonPath("$.flashes[0].caption").value("first"))
+            .andExpect(jsonPath("$.flashes[0].imageUrl").value(containsString("X-Amz-Signature")))
+            .andExpect(jsonPath("$.flashes[1].id").value(second.id.toString()))
+    }
+
+    @Test
+    fun `public profile returns an empty list when the artist has no flash`() {
+        val artist = createActivatedArtist()
+        saveFlash(createActivatedArtist(slug = "other-artist"), 0)
+
+        mockMvc.perform(get("/artists/${artist.slug}"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.flashes.length()").value(0))
+    }
+
+    @Test
+    fun `own profile does not include flashes`() {
+        val artist = createActivatedArtist()
+        saveFlash(artist, 0)
+
+        mockMvc.perform(get("/artists/me").header("Authorization", "Bearer ${tokenFor(artist)}"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.flashes").doesNotExist())
     }

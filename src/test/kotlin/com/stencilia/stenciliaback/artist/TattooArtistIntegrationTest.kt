@@ -430,11 +430,11 @@ class TattooArtistIntegrationTest : AbstractIntegrationTest() {
 
         mockMvc.perform(get("/artists/my-artist"))
             .andExpect(status().isOk)
-            .andExpect(jsonPath("$.artistName").value("Test Artist"))
-            .andExpect(jsonPath("$.slug").value("my-artist"))
-            .andExpect(jsonPath("$.city").value("Paris"))
-            .andExpect(jsonPath("$.countryCode").value("FR"))
-            .andExpect(jsonPath("$.profilePhotoUrl").doesNotExist())
+            .andExpect(jsonPath("$.profile.artistName").value("Test Artist"))
+            .andExpect(jsonPath("$.profile.slug").value("my-artist"))
+            .andExpect(jsonPath("$.profile.city").value("Paris"))
+            .andExpect(jsonPath("$.profile.countryCode").value("FR"))
+            .andExpect(jsonPath("$.profile.profilePhotoUrl").doesNotExist())
     }
 
     @Test

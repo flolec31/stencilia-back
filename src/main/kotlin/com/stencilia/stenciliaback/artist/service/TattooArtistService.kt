@@ -14,6 +14,7 @@ interface TattooArtistService {
     fun findUnactivatedBySlug(slug: String): TattooArtist?
     fun findByEmail(email: String): TattooArtist?
     fun findBySlug(slug: String): TattooArtist
+    fun findActivatedBySlug(slug: String): TattooArtist
     fun isSlugTaken(slug: String): Boolean
     fun existsBySlugAndIdNot(slug: String, artistId: UUID): Boolean
     fun findById(artistId: UUID): TattooArtist
@@ -21,7 +22,6 @@ interface TattooArtistService {
     fun updatePhoto(artistId: UUID, photo: MultipartFile): String
     fun deletePhoto(artistId: UUID)
     fun getProfile(artistId: UUID): ProfileResponseDto
-    fun getProfileBySlug(slug: String): ProfileResponseDto
     fun updatePassword(artistId: UUID, encodedPassword: String)
     fun delete(artistId: UUID)
 }

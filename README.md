@@ -73,7 +73,7 @@ Tests spin up Postgres and s3mock via Testcontainers automatically. `EmailServic
 | POST   | `/auth/client/request-code`        | public | Email a 6-digit access code to a client  |
 | POST   | `/auth/client/verify-code`         | public | Verify code, returns JWT + refresh token |
 | POST   | `/auth/client/refresh`             | public | Rotate client refresh token              |
-| GET    | `/artists/{slug}`                  | public | Get artist public profile                |
+| GET    | `/artists/{slug}`                  | public | Get artist public profile and flashes    |
 | GET    | `/artists/slug-available`          | public | Check slug availability                  |
 | GET    | `/artists/me`                      | JWT    | Get own profile                          |
 | PATCH  | `/artists/me`                      | JWT    | Update profile                           |
