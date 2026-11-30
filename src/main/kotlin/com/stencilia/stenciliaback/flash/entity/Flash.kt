@@ -16,7 +16,7 @@ class Flash(
     @ManyToOne @JoinColumn(name = "artist_id", nullable = false)
     var artist: TattooArtist,
     var imageKey: String,
-    var caption: String? = null,
+    var caption: String,
     var position: Int,
     var createdAt: Instant = Instant.now(),
 )

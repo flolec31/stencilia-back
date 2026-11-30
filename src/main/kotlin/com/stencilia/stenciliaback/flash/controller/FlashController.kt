@@ -5,6 +5,7 @@ import com.stencilia.stenciliaback.flash.dto.FlashOrderRequestDto
 import com.stencilia.stenciliaback.flash.dto.FlashResponseDto
 import com.stencilia.stenciliaback.flash.service.FlashService
 import jakarta.validation.Valid
+import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -31,7 +32,7 @@ class FlashController(
     fun create(
         authentication: JwtAuthenticationToken,
         @RequestParam("image") image: MultipartFile,
-        @RequestParam(required = false) @Size(max = 255) caption: String?,
+        @RequestParam @NotBlank @Size(max = 255) caption: String,
     ): FlashResponseDto =
         flashService.create(authentication.subjectId, image, caption)
 

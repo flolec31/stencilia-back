@@ -28,7 +28,7 @@ class FlashServiceImpl(
             .map { FlashResponseDto(it, storageService.getSignedUrl(it.imageKey)) }
 
     @Transactional
-    override fun create(artistId: UUID, image: MultipartFile, caption: String?): FlashResponseDto {
+    override fun create(artistId: UUID, image: MultipartFile, caption: String): FlashResponseDto {
         val artist = tattooArtistService.findById(artistId)
         val flashes = flashRepository.findByArtistIdOrderByPositionAsc(artistId)
         if (flashes.size >= MAX_FLASHES) throw FlashLimitReachedException()
@@ -37,7 +37,7 @@ class FlashServiceImpl(
             Flash(
                 artist = artist,
                 imageKey = upload.key,
-                caption = caption?.takeIf { it.isNotBlank() },
+                caption = caption,
                 // One below the lowest position puts it first without renumbering; gaps and negatives
                 // are harmless since positions only sort, and the next reorder rewrites them to 0..n-1.
                 position = (flashes.firstOrNull()?.position ?: 1) - 1,
@@ -47,9 +47,9 @@ class FlashServiceImpl(
     }
 
     @Transactional
-    override fun updateCaption(artistId: UUID, flashId: UUID, caption: String?): FlashResponseDto {
+    override fun updateCaption(artistId: UUID, flashId: UUID, caption: String): FlashResponseDto {
         val flash = findOwnedFlash(artistId, flashId)
-        flash.caption = caption?.takeIf { it.isNotBlank() }
+        flash.caption = caption
         return FlashResponseDto(flash, storageService.getSignedUrl(flash.imageKey))
     }
 

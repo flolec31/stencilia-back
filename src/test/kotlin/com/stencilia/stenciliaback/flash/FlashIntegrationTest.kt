@@ -14,6 +14,8 @@ import org.hamcrest.Matchers.matchesPattern
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.MediaType
@@ -90,7 +92,7 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
 
     private fun tokenFor(artist: TattooArtist) = jwtService.generateAccessToken(artist.id, Role.ARTIST)
 
-    private fun saveFlash(artist: TattooArtist, position: Int, caption: String? = null): Flash =
+    private fun saveFlash(artist: TattooArtist, position: Int, caption: String = "Serpent"): Flash =
         flashRepository.save(
             Flash(
                 artist = artist,
@@ -102,7 +104,7 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
 
     private fun pngImage() = MockMultipartFile("image", "flash.png", "image/png", ByteArray(100))
 
-    private fun createFlash(token: String?, image: MockMultipartFile? = pngImage(), caption: String? = null) =
+    private fun createFlash(token: String?, image: MockMultipartFile? = pngImage(), caption: String? = "Serpent") =
         mockMvc.perform(
             multipart("/artists/me/flashes")
                 .apply { image?.let { file(it) } }
@@ -135,23 +137,21 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
     }
 
     @Test
-    fun `create flash without caption saves no caption`() {
+    fun `create flash without a caption returns 400 and saves nothing`() {
         val artist = createActivatedArtist()
 
-        createFlash(tokenFor(artist))
-            .andExpect(status().isCreated)
-            .andExpect(jsonPath("$.caption").value(null as String?))
+        createFlash(tokenFor(artist), caption = null).andExpect(status().isBadRequest)
 
-        assertThat(flashRepository.findAll().single().caption).isNull()
+        assertThat(flashRepository.count()).isZero()
     }
 
     @Test
-    fun `create flash with blank caption saves no caption`() {
+    fun `create flash with a blank caption returns 400 and saves nothing`() {
         val artist = createActivatedArtist()
 
-        createFlash(tokenFor(artist), caption = "   ").andExpect(status().isCreated)
+        createFlash(tokenFor(artist), caption = "   ").andExpect(status().isBadRequest)
 
-        assertThat(flashRepository.findAll().single().caption).isNull()
+        assertThat(flashRepository.count()).isZero()
     }
 
     @Test
@@ -290,8 +290,9 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
         assertThat(orderedIds(artist)).containsExactly(flash.id, other.id)
     }
 
-    @Test
-    fun `update caption with null clears it`() {
+    @ParameterizedTest
+    @ValueSource(strings = ["""{"caption":null}""", "{}", """{"caption":""}""", """{"caption":"   "}"""])
+    fun `update caption with null, missing or blank returns 400 and keeps the old caption`(body: String) {
         val artist = createActivatedArtist()
         val flash = saveFlash(artist, 0, "old")
 
@@ -299,10 +300,10 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
             patch("/artists/me/flashes/${flash.id}")
                 .header("Authorization", "Bearer ${tokenFor(artist)}")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"caption":null}""")
-        ).andExpect(status().isOk)
+                .content(body)
+        ).andExpect(status().isBadRequest)
 
-        assertThat(flashRepository.findById(flash.id).get().caption).isNull()
+        assertThat(flashRepository.findById(flash.id).get().caption).isEqualTo("old")
     }
 
     @Test

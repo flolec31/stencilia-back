@@ -6,7 +6,7 @@ import java.util.UUID
 data class FlashResponseDto(
     val id: UUID,
     val imageUrl: String,
-    val caption: String?,
+    val caption: String,
 ) {
     constructor(flash: Flash, imageUrl: String) : this(
         id = flash.id,
