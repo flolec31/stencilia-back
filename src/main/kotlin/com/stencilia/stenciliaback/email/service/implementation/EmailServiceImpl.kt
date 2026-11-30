@@ -129,7 +129,7 @@ class EmailServiceImpl(
                 .path("/appointment/${appointment.id}")
                 .toUriString()
             val date = LINKS_DATE_FORMATTER.format(appointment.submittedAt)
-            val description = escapeHtml(truncate(appointment.tattooDescription))
+            val description = escapeHtml(truncate(appointment.flashCaption ?: appointment.tattooDescription.orEmpty()))
             "<li><a href=\"$link\">$date &ndash; &laquo; $description &raquo;</a></li>"
         }
         val variables = mapOf(

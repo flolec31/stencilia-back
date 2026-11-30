@@ -238,6 +238,31 @@ class EmailServiceImplTest {
     }
 
     @Test
+    fun `sendAppointmentLinksEmail shows the caption of a flash request`() {
+        val appointment = buildAppointment(
+            description = "Plus petit",
+            submittedAt = Instant.parse("2026-09-09T10:00:00Z")
+        ).apply { flashCaption = "Serpent & pivoines" }
+
+        emailService.sendAppointmentLinksEmail(listOf(appointment))
+
+        verify(resendEmailClient).sendEmail(
+            "client@test.com",
+            "retrieve-appointment-links",
+            mapOf(
+                "ARTIST_NAME" to "Test Artist",
+                "CLIENT_FIRSTNAME" to "Jane",
+                "APPOINTMENTS_HTML" to (
+                    "<ul>" +
+                        "<li><a href=\"http://localhost:8080/appointment/${appointment.id}\">" +
+                        "09/09/26 &ndash; &laquo; Serpent &amp; pivoines &raquo;</a></li>" +
+                        "</ul>"
+                    )
+            )
+        )
+    }
+
+    @Test
     fun `sendAppointmentLinksEmail truncates a long tattoo description to 100 chars with an ellipsis`() {
         val longDescription = "x".repeat(120)
         val appointment = buildAppointment(

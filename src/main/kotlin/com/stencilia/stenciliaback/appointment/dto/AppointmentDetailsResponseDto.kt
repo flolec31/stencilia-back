@@ -8,13 +8,13 @@ import java.util.*
 
 data class AppointmentDetailsResponseDto(
     val id: UUID,
-    val tattooDescription: String,
+    val tattooDescription: String?,
     val tattooPlacement: String,
     val tattooSize: String,
     val firstTattoo: Boolean,
     val coverUp: Boolean,
     val color: Boolean,
-    val style: TattooStyle,
+    val style: TattooStyle?,
     val receivedAt: LocalDate,
     val references: List<ReferenceDetailsResponseDto>,
     val clientName: String,

@@ -10,6 +10,7 @@ import com.stencilia.stenciliaback.appointment.repository.ReferenceRepository
 import com.stencilia.stenciliaback.appointment.service.AppointmentSubmissionService
 import com.stencilia.stenciliaback.artist.service.TattooArtistService
 import com.stencilia.stenciliaback.client.service.TattooClientService
+import com.stencilia.stenciliaback.flash.service.FlashService
 import com.stencilia.stenciliaback.storage.dto.ImageUploadResponseDto
 import com.stencilia.stenciliaback.storage.service.ImageUploadService
 import org.springframework.context.ApplicationEventPublisher
@@ -27,7 +28,8 @@ class AppointmentSubmissionServiceImpl(
     private val tattooClientService: TattooClientService,
     private val imageUploadService: ImageUploadService,
     private val appointmentRepository: AppointmentRepository,
-    private val referenceRepository: ReferenceRepository
+    private val referenceRepository: ReferenceRepository,
+    private val flashService: FlashService,
 ) : AppointmentSubmissionService {
 
     @Transactional
@@ -40,6 +42,11 @@ class AppointmentSubmissionServiceImpl(
         )
         val appointment = appointmentRepository.save(appointmentDto.toEntity(artist, client))
         referenceRepository.saveAll(appointmentDto.references.map { it.toEntity(appointment) })
+        appointmentDto.flashId?.let { flashId ->
+            val flashCopy = flashService.copyForRequest(artist.id, flashId)
+            appointment.flashImageKey = flashCopy.imageKey
+            appointment.flashCaption = flashCopy.caption
+        }
         eventPublisher.publishEvent(AppointmentRequestSubmittedEvent(appointment))
     }
 

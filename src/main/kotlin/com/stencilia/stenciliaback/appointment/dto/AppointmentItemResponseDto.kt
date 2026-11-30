@@ -8,11 +8,11 @@ import java.util.*
 
 data class AppointmentItemResponseDto(
     val id: UUID,
-    val description: String,
+    val description: String?,
     val firstName: String,
     val lastName: String,
     val tattooPlacement: String,
-    val style: TattooStyle,
+    val style: TattooStyle?,
     val receivedAt: LocalDate,
     val new: Boolean,
     val archived: Boolean,
