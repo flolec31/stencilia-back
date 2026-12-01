@@ -84,7 +84,8 @@ Tests spin up Postgres and s3mock via Testcontainers automatically. `EmailServic
 | PATCH  | `/artists/me/flashes/{id}`         | JWT    | Update a flash (`{ caption?, style? }`)  |
 | DELETE | `/artists/me/flashes/{id}`         | JWT    | Remove a flash and its image             |
 | PUT    | `/artists/me/flashes/order`        | JWT    | Save the full flash order (`{ flashIds }`) |
-| POST   | `/appointment/{slug}`              | public | Submit appointment request               |
+| POST   | `/appointment/{slug}/custom`       | public | Submit a custom request                  |
+| POST   | `/appointment/{slug}/flash`        | public | Submit a request for one of the artist's flashes |
 | POST   | `/appointment/{slug}/reference`    | public | Upload reference photo                   |
 | GET    | `/appointment/verify`              | public | Verify appointment (client email link)   |
 | POST   | `/appointment/{slug}/links`        | public | Email a client their appointment links (always 204) |

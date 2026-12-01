@@ -1,6 +1,8 @@
 package com.stencilia.stenciliaback.email.event
 
 import com.stencilia.stenciliaback.appointment.entity.Appointment
+import com.stencilia.stenciliaback.appointment.entity.CustomAppointment
+import com.stencilia.stenciliaback.appointment.entity.TattooDetails
 import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.appointment.event.AppointmentLinksRequested
 import com.stencilia.stenciliaback.appointment.event.AppointmentRequestSubmittedEvent
@@ -102,16 +104,18 @@ class EmailEventListenerTest {
 
     private fun buildAppointment(): Appointment {
         val client = TattooClient(email = "client@test.com", firstName = "Jane", lastName = "Doe")
-        return Appointment(
+        return CustomAppointment(
             artist = buildArtist(),
             client = client,
-            tattooDescription = "A beautiful dragon tattoo",
-            tattooPlacement = "forearm",
-            tattooSize = "10x10cm",
-            firstTattoo = false,
-            coverUp = false,
-            color = false,
-            style = TattooStyle.REALISM
+            tattoo = TattooDetails(
+                placement = "forearm",
+                size = "10x10cm",
+                firstTattoo = false,
+                coverUp = false,
+                color = false,
+                style = TattooStyle.REALISM,
+            ),
+            description = "A beautiful dragon tattoo",
         )
     }
 }

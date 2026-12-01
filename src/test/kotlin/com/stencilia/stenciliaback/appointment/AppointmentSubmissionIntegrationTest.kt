@@ -3,12 +3,16 @@ package com.stencilia.stenciliaback.appointment
 import com.stencilia.stenciliaback.alert.entity.TestAccount
 import com.stencilia.stenciliaback.alert.repository.TestAccountRepository
 import com.stencilia.stenciliaback.alert.service.AdminAlertService
+import com.stencilia.stenciliaback.appointment.entity.CustomAppointment
 import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.email.service.EmailService
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.NullSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mockito.never
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
@@ -58,27 +62,30 @@ class AppointmentSubmissionIntegrationTest : AbstractAppointmentIntegrationTest(
             "references" to references
         )
 
-    // --- POST /appointment/{slug} ---
+    private fun customBody(fields: Map<String, Any?>) = requestBody(fields, "description", "style")
+
+    // --- POST /appointment/{slug}/custom ---
 
     @Test
     fun `submit appointment form saves form and client and sends verification email`() {
         val artist = createActivatedArtist()
 
         mockMvc.perform(
-            post("/appointment/${artist.slug}")
+            post("/appointment/${artist.slug}/custom")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(validFormBody()))
+                .content(objectMapper.writeValueAsString(customBody(validFormBody())))
         ).andExpect(status().isCreated)
 
         val form = appointmentRepository.findAll().single()
         assertThat(form.artist.id).isEqualTo(artist.id)
-        assertThat(form.tattooDescription).isEqualTo("A beautiful dragon tattoo on my forearm")
-        assertThat(form.tattooPlacement).isEqualTo("forearm")
-        assertThat(form.tattooSize).isEqualTo("10x10cm")
-        assertThat(form.firstTattoo).isFalse()
-        assertThat(form.coverUp).isFalse()
-        assertThat(form.color).isTrue()
-        assertThat(form.style).isEqualTo(TattooStyle.REALISM)
+        assertThat(form).isInstanceOf(CustomAppointment::class.java)
+        assertThat((form as CustomAppointment).description).isEqualTo("A beautiful dragon tattoo on my forearm")
+        assertThat(form.tattoo.placement).isEqualTo("forearm")
+        assertThat(form.tattoo.size).isEqualTo("10x10cm")
+        assertThat(form.tattoo.firstTattoo).isFalse()
+        assertThat(form.tattoo.coverUp).isFalse()
+        assertThat(form.tattoo.color).isTrue()
+        assertThat(form.tattoo.style).isEqualTo(TattooStyle.REALISM)
         assertThat(form.submittedAt).isNotNull()
         assertThat(form.verifiedAt).isNull()
 
@@ -99,9 +106,9 @@ class AppointmentSubmissionIntegrationTest : AbstractAppointmentIntegrationTest(
         )
 
         mockMvc.perform(
-            post("/appointment/${artist.slug}")
+            post("/appointment/${artist.slug}/custom")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(validFormBody(coverUp = true, references = refs)))
+                .content(objectMapper.writeValueAsString(customBody(validFormBody(coverUp = true, references = refs))))
         ).andExpect(status().isCreated)
 
         val savedRefs = referenceRepository.findAll()
@@ -116,15 +123,15 @@ class AppointmentSubmissionIntegrationTest : AbstractAppointmentIntegrationTest(
         val artist = createActivatedArtist()
 
         mockMvc.perform(
-            post("/appointment/${artist.slug}")
+            post("/appointment/${artist.slug}/custom")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(validFormBody()))
+                .content(objectMapper.writeValueAsString(customBody(validFormBody())))
         ).andExpect(status().isCreated)
 
         mockMvc.perform(
-            post("/appointment/${artist.slug}")
+            post("/appointment/${artist.slug}/custom")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(validFormBody()))
+                .content(objectMapper.writeValueAsString(customBody(validFormBody())))
         ).andExpect(status().isCreated)
 
         assertThat(tattooClientRepository.findAll()).hasSize(1)
@@ -134,18 +141,18 @@ class AppointmentSubmissionIntegrationTest : AbstractAppointmentIntegrationTest(
     @Test
     fun `submit appointment form for unknown slug returns 404`() {
         mockMvc.perform(
-            post("/appointment/unknown-slug")
+            post("/appointment/unknown-slug/custom")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(validFormBody()))
+                .content(objectMapper.writeValueAsString(customBody(validFormBody())))
         ).andExpect(status().isNotFound)
     }
 
     @Test
     fun `submit appointment form with invalid slug format returns 400`() {
         mockMvc.perform(
-            post("/appointment/INVALID")
+            post("/appointment/INVALID/custom")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(validFormBody()))
+                .content(objectMapper.writeValueAsString(customBody(validFormBody())))
         ).andExpect(status().isBadRequest)
     }
 
@@ -154,9 +161,9 @@ class AppointmentSubmissionIntegrationTest : AbstractAppointmentIntegrationTest(
         createActivatedArtist()
 
         mockMvc.perform(
-            post("/appointment/test-artist")
+            post("/appointment/test-artist/custom")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(validFormBody().toMutableMap().apply { put("email", "not-an-email") }))
+                .content(objectMapper.writeValueAsString(customBody(validFormBody() + ("email" to "not-an-email"))))
         ).andExpect(status().isBadRequest)
     }
 
@@ -165,9 +172,9 @@ class AppointmentSubmissionIntegrationTest : AbstractAppointmentIntegrationTest(
         createActivatedArtist()
 
         mockMvc.perform(
-            post("/appointment/test-artist")
+            post("/appointment/test-artist/custom")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(validFormBody(coverUp = true)))
+                .content(objectMapper.writeValueAsString(customBody(validFormBody(coverUp = true))))
         ).andExpect(status().isBadRequest)
     }
 
@@ -175,9 +182,9 @@ class AppointmentSubmissionIntegrationTest : AbstractAppointmentIntegrationTest(
 
     private fun submitForm(body: Map<String, Any?>) =
         mockMvc.perform(
-            post("/appointment/test-artist")
+            post("/appointment/test-artist/custom")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body))
+                .content(objectMapper.writeValueAsString(customBody(body)))
         )
 
     @Test
@@ -207,7 +214,7 @@ class AppointmentSubmissionIntegrationTest : AbstractAppointmentIntegrationTest(
         submitForm(validFormBody().toMutableMap().apply { put("description", atLimit) })
             .andExpect(status().isCreated)
 
-        assertThat(appointmentRepository.findAll().single().tattooDescription).isEqualTo(atLimit)
+        assertThat((appointmentRepository.findAll().single() as CustomAppointment).description).isEqualTo(atLimit)
     }
 
     @Test
@@ -251,6 +258,48 @@ class AppointmentSubmissionIntegrationTest : AbstractAppointmentIntegrationTest(
 
         submitForm(validFormBody(references = refs).toMutableMap())
             .andExpect(status().isBadRequest)
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = ["", "   "])
+    fun `submit a custom request without description returns 400 and saves nothing`(description: String?) {
+        createActivatedArtist()
+
+        submitForm(validFormBody() + ("description" to description)).andExpect(status().isBadRequest)
+
+        assertThat(appointmentRepository.findAll()).isEmpty()
+    }
+
+    @Test
+    fun `submit a custom request without style returns 400 and saves nothing`() {
+        createActivatedArtist()
+
+        submitForm(validFormBody() - "style").andExpect(status().isBadRequest)
+
+        assertThat(appointmentRepository.findAll()).isEmpty()
+    }
+
+    @Test
+    fun `submit a custom request without the common part returns 400`() {
+        createActivatedArtist()
+
+        mockMvc.perform(
+            post("/appointment/test-artist/custom")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"description":"A dragon","style":"REALISM"}""")
+        ).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `the former submission endpoint is no longer public`() {
+        createActivatedArtist()
+
+        mockMvc.perform(
+            post("/appointment/test-artist")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(validFormBody()))
+        ).andExpect(status().isUnauthorized)
     }
 
     // --- POST /appointment/{slug}/reference ---
@@ -334,9 +383,9 @@ class AppointmentSubmissionIntegrationTest : AbstractAppointmentIntegrationTest(
     fun `verify appointment form sets verifiedAt and returns 204`() {
         val artist = createActivatedArtist()
         mockMvc.perform(
-            post("/appointment/${artist.slug}")
+            post("/appointment/${artist.slug}/custom")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(validFormBody()))
+                .content(objectMapper.writeValueAsString(customBody(validFormBody())))
         )
         val form = appointmentRepository.findAll().single()
         assertThat(form.verifiedAt).isNull()
@@ -351,9 +400,9 @@ class AppointmentSubmissionIntegrationTest : AbstractAppointmentIntegrationTest(
     fun `verify appointment form sends notification email to artist`() {
         val artist = createActivatedArtist()
         mockMvc.perform(
-            post("/appointment/${artist.slug}")
+            post("/appointment/${artist.slug}/custom")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(validFormBody()))
+                .content(objectMapper.writeValueAsString(customBody(validFormBody())))
         )
         val form = appointmentRepository.findAll().single()
 
@@ -367,9 +416,9 @@ class AppointmentSubmissionIntegrationTest : AbstractAppointmentIntegrationTest(
     fun `verify appointment form sends confirmation email with access link to client`() {
         val artist = createActivatedArtist()
         mockMvc.perform(
-            post("/appointment/${artist.slug}")
+            post("/appointment/${artist.slug}/custom")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(validFormBody()))
+                .content(objectMapper.writeValueAsString(customBody(validFormBody())))
         )
         val form = appointmentRepository.findAll().single()
 

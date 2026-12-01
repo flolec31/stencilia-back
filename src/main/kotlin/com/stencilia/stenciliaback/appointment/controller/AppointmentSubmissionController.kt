@@ -1,6 +1,7 @@
 package com.stencilia.stenciliaback.appointment.controller
 
-import com.stencilia.stenciliaback.appointment.dto.AppointmentFormRequestDto
+import com.stencilia.stenciliaback.appointment.dto.CustomAppointmentRequestDto
+import com.stencilia.stenciliaback.appointment.dto.FlashAppointmentRequestDto
 import com.stencilia.stenciliaback.appointment.dto.AppointmentLinksRequestDto
 import com.stencilia.stenciliaback.appointment.service.AppointmentSubmissionService
 import com.stencilia.stenciliaback.storage.dto.ImageUploadResponseDto
@@ -20,12 +21,19 @@ class AppointmentSubmissionController(
     private val appointmentSubmissionService: AppointmentSubmissionService
 ) {
 
-    @PostMapping("/{slug}")
+    @PostMapping("/{slug}/custom")
     @ResponseStatus(HttpStatus.CREATED)
-    fun newAppointmentForm(
+    fun submitCustomRequest(
         @PathVariable @Pattern(regexp = "^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$") slug: String,
-        @Valid @RequestBody form: AppointmentFormRequestDto
-    ) = appointmentSubmissionService.save(form, slug)
+        @Valid @RequestBody request: CustomAppointmentRequestDto
+    ) = appointmentSubmissionService.submitCustomRequest(slug, request)
+
+    @PostMapping("/{slug}/flash")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun submitFlashRequest(
+        @PathVariable @Pattern(regexp = "^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$") slug: String,
+        @Valid @RequestBody request: FlashAppointmentRequestDto
+    ) = appointmentSubmissionService.submitFlashRequest(slug, request)
 
     @PostMapping("/{slug}/reference", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     @ResponseStatus(HttpStatus.CREATED)

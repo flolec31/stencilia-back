@@ -3,7 +3,7 @@ package com.stencilia.stenciliaback.flash
 import com.stencilia.stenciliaback.TestcontainersConfiguration
 import com.stencilia.stenciliaback.alert.service.AdminAlertService
 import com.stencilia.stenciliaback.appointment.AbstractAppointmentIntegrationTest
-import com.stencilia.stenciliaback.appointment.entity.Appointment
+import com.stencilia.stenciliaback.appointment.entity.FlashAppointment
 import com.stencilia.stenciliaback.artist.entity.TattooArtist
 import com.stencilia.stenciliaback.auth.Role
 import com.stencilia.stenciliaback.auth.service.JwtService
@@ -91,12 +91,12 @@ class FlashRequestIntegrationTest : AbstractAppointmentIntegrationTest() {
 
     private fun submit(body: Map<String, Any?>) =
         mockMvc.perform(
-            post("/appointment/test-artist")
+            post("/appointment/test-artist/flash")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body))
+                .content(objectMapper.writeValueAsString(requestBody(body, "flashId", "precisions")))
         )
 
-    private fun savedRequest(): Appointment = appointmentRepository.findAll().single()
+    private fun savedRequest(): FlashAppointment = appointmentRepository.findAll().single() as FlashAppointment
 
     private fun assertNothingSaved() {
         assertThat(appointmentRepository.findAll()).isEmpty()
@@ -115,9 +115,9 @@ class FlashRequestIntegrationTest : AbstractAppointmentIntegrationTest() {
         submit(form("flashId" to flash.id)).andExpect(status().isCreated)
 
         val request = savedRequest()
-        assertThat(request.flashCaption).isEqualTo("Serpent et pivoines")
-        assertThat(request.flashImageKey).matches("appointment-flashes/${artist.id}/[0-9a-f\\-]{36}")
-        assertThat(storedContentType(request.flashImageKey!!)).isEqualTo("image/png")
+        assertThat(request.caption).isEqualTo("Serpent et pivoines")
+        assertThat(request.imageKey).matches("appointment-flashes/${artist.id}/[0-9a-f\\-]{36}")
+        assertThat(storedContentType(request.imageKey)).isEqualTo("image/png")
         assertThat(storedContentType(flash.imageKey)).isEqualTo("image/png")
         verify(emailService).sendAppointmentVerificationEmail(argThat { id == request.id })
     }
@@ -125,21 +125,21 @@ class FlashRequestIntegrationTest : AbstractAppointmentIntegrationTest() {
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = ["", "   "])
-    fun `submit with a flash and no description saves a null description`(description: String?) {
+    fun `submit with a flash and no precisions saves null precisions`(precisions: String?) {
         val flash = createFlash(createActivatedArtist())
 
-        submit(form("flashId" to flash.id, "description" to description)).andExpect(status().isCreated)
+        submit(form("flashId" to flash.id, "precisions" to precisions)).andExpect(status().isCreated)
 
-        assertThat(savedRequest().tattooDescription).isNull()
+        assertThat(savedRequest().precisions).isNull()
     }
 
     @Test
-    fun `submit with a flash keeps the description when given`() {
+    fun `submit with a flash keeps the precisions when given`() {
         val flash = createFlash(createActivatedArtist())
 
-        submit(form("flashId" to flash.id, "description" to "Un peu plus petit")).andExpect(status().isCreated)
+        submit(form("flashId" to flash.id, "precisions" to "Un peu plus petit")).andExpect(status().isCreated)
 
-        assertThat(savedRequest().tattooDescription).isEqualTo("Un peu plus petit")
+        assertThat(savedRequest().precisions).isEqualTo("Un peu plus petit")
     }
 
     @Test
@@ -148,16 +148,7 @@ class FlashRequestIntegrationTest : AbstractAppointmentIntegrationTest() {
 
         submit(form("flashId" to flash.id)).andExpect(status().isCreated)
 
-        assertThat(savedRequest().style.name).isEqualTo("BLACKWORK")
-    }
-
-    @Test
-    fun `submit with a flash ignores the style sent by the client`() {
-        val flash = createFlash(createActivatedArtist(), style = "BLACKWORK")
-
-        submit(form("flashId" to flash.id, "style" to "REALISM")).andExpect(status().isCreated)
-
-        assertThat(savedRequest().style.name).isEqualTo("BLACKWORK")
+        assertThat(savedRequest().tattoo.style.name).isEqualTo("BLACKWORK")
     }
 
     @Test
@@ -166,7 +157,7 @@ class FlashRequestIntegrationTest : AbstractAppointmentIntegrationTest() {
 
         submit(form("flashId" to flash.id)).andExpect(status().isCreated)
 
-        assertThat(savedRequest().style.name).isEqualTo("OTHER_UNKNOWN")
+        assertThat(savedRequest().tattoo.style.name).isEqualTo("OTHER_UNKNOWN")
     }
 
     @Test
@@ -175,16 +166,16 @@ class FlashRequestIntegrationTest : AbstractAppointmentIntegrationTest() {
 
         repeat(2) { submit(form("flashId" to flash.id)).andExpect(status().isCreated) }
 
-        val keys = appointmentRepository.findAll().map { it.flashImageKey!! }
+        val keys = appointmentRepository.findAll().map { (it as FlashAppointment).imageKey }
         assertThat(keys).hasSize(2).doesNotHaveDuplicates()
         assertThat(keys.map { storedContentType(it) }).containsOnly("image/png")
     }
 
     @Test
-    fun `submit with a flash and a 2001 character description returns 400`() {
+    fun `submit with a flash and 2001 character precisions returns 400`() {
         val flash = createFlash(createActivatedArtist())
 
-        submit(form("flashId" to flash.id, "description" to "a".repeat(2001))).andExpect(status().isBadRequest)
+        submit(form("flashId" to flash.id, "precisions" to "a".repeat(2001))).andExpect(status().isBadRequest)
 
         assertNothingSaved()
     }
@@ -202,8 +193,17 @@ class FlashRequestIntegrationTest : AbstractAppointmentIntegrationTest() {
     fun `submit with a malformed flashId returns 400`() {
         createActivatedArtist()
 
-        submit(form("flashId" to "not-a-uuid", "description" to "A dragon", "style" to "REALISM"))
+        submit(form("flashId" to "not-a-uuid"))
             .andExpect(status().isBadRequest)
+
+        assertNothingSaved()
+    }
+
+    @Test
+    fun `submit a flash request without flashId returns 400`() {
+        createActivatedArtist()
+
+        submit(form()).andExpect(status().isBadRequest)
 
         assertNothingSaved()
     }
@@ -240,37 +240,5 @@ class FlashRequestIntegrationTest : AbstractAppointmentIntegrationTest() {
         s3Client.deleteObject { it.bucket(bucket).key(flash.imageKey) }
 
         assertFlashNotFound(flash.id)
-    }
-
-    // --- custom project ---
-
-    @Test
-    fun `submit without a flash saves no flash`() {
-        createActivatedArtist()
-
-        submit(form("description" to "A dragon", "style" to "REALISM")).andExpect(status().isCreated)
-
-        assertThat(savedRequest().flashImageKey).isNull()
-        assertThat(savedRequest().flashCaption).isNull()
-    }
-
-    @ParameterizedTest
-    @NullSource
-    @ValueSource(strings = ["", "   "])
-    fun `submit without a flash and without description returns 400`(description: String?) {
-        createActivatedArtist()
-
-        submit(form("description" to description, "style" to "REALISM")).andExpect(status().isBadRequest)
-
-        assertNothingSaved()
-    }
-
-    @Test
-    fun `submit without a flash and without style returns 400`() {
-        createActivatedArtist()
-
-        submit(form("description" to "A dragon")).andExpect(status().isBadRequest)
-
-        assertNothingSaved()
     }
 }

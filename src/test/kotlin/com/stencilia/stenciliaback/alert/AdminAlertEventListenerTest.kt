@@ -3,7 +3,8 @@ package com.stencilia.stenciliaback.alert
 import com.stencilia.stenciliaback.alert.event.AdminAlertEventListener
 import com.stencilia.stenciliaback.alert.repository.TestAccountRepository
 import com.stencilia.stenciliaback.alert.service.AdminAlertService
-import com.stencilia.stenciliaback.appointment.entity.Appointment
+import com.stencilia.stenciliaback.appointment.entity.CustomAppointment
+import com.stencilia.stenciliaback.appointment.entity.TattooDetails
 import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.appointment.event.AppointmentRequestVerifiedEvent
 import com.stencilia.stenciliaback.artist.entity.TattooArtist
@@ -110,16 +111,18 @@ class AdminAlertEventListenerTest {
         activatedAt = Instant.now(),
     )
 
-    private fun appointment(slug: String, clientEmail: String, artistEmail: String = "artist@x.com") = Appointment(
+    private fun appointment(slug: String, clientEmail: String, artistEmail: String = "artist@x.com") = CustomAppointment(
         artist = artist(slug, artistEmail),
         client = TattooClient(email = clientEmail, firstName = "Jane", lastName = "Doe"),
-        tattooDescription = "A dragon",
-        tattooPlacement = "forearm",
-        tattooSize = "10x10cm",
-        firstTattoo = false,
-        coverUp = false,
-        color = false,
-        style = TattooStyle.REALISM,
+        tattoo = TattooDetails(
+            placement = "forearm",
+            size = "10x10cm",
+            firstTattoo = false,
+            coverUp = false,
+            color = false,
+            style = TattooStyle.REALISM,
+        ),
+        description = "A dragon",
     )
 
     private fun supportMessage(

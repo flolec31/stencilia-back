@@ -1,6 +1,8 @@
 package com.stencilia.stenciliaback.appointment
 
 import com.stencilia.stenciliaback.appointment.entity.Appointment
+import com.stencilia.stenciliaback.appointment.entity.CustomAppointment
+import com.stencilia.stenciliaback.appointment.entity.TattooDetails
 import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.artist.entity.TattooArtist
 import com.stencilia.stenciliaback.auth.Role
@@ -31,18 +33,21 @@ class AppointmentManagementIntegrationTest : AbstractAppointmentIntegrationTest(
     ): Appointment {
         val client = tattooClientRepository.save(TattooClient(email = clientEmail, firstName = "Jane", lastName = "Doe"))
         return appointmentRepository.save(
-            Appointment(
+            CustomAppointment(
                 artist = artist,
                 client = client,
-                tattooDescription = "A beautiful dragon tattoo on my forearm",
-                tattooPlacement = "forearm",
-                tattooSize = "10x10cm",
-                firstTattoo = false,
-                coverUp = false,
-                color = false,
-                style = TattooStyle.REALISM,
-                verifiedAt = verifiedAt
-            )
+                tattoo = TattooDetails(
+                    placement = "forearm",
+                    size = "10x10cm",
+                    firstTattoo = false,
+                    coverUp = false,
+                    color = false,
+                    style = TattooStyle.REALISM,
+                ),
+                description = "A beautiful dragon tattoo on my forearm",
+            ).apply {
+                this.verifiedAt = verifiedAt
+            }
         )
     }
 
@@ -71,7 +76,19 @@ class AppointmentManagementIntegrationTest : AbstractAppointmentIntegrationTest(
         val artist = createActivatedArtist()
         val token = jwtService.generateAccessToken(artist.id, Role.ARTIST)
         val client = tattooClientRepository.save(TattooClient(email = "client@test.com", firstName = "Jane", lastName = "Doe"))
-        appointmentRepository.save(Appointment(artist = artist, client = client, tattooDescription = "desc", tattooPlacement = "arm", tattooSize = "10x10cm", firstTattoo = false, coverUp = false, color = false, style = TattooStyle.REALISM))
+        appointmentRepository.save(CustomAppointment(
+            artist = artist,
+            client = client,
+            tattoo = TattooDetails(
+                placement = "arm",
+                size = "10x10cm",
+                firstTattoo = false,
+                coverUp = false,
+                color = false,
+                style = TattooStyle.REALISM,
+            ),
+            description = "desc",
+        ))
 
         mockMvc.perform(get("/appointment/inbox").header("Authorization", "Bearer $token"))
             .andExpect(status().isOk)
@@ -175,17 +192,18 @@ class AppointmentManagementIntegrationTest : AbstractAppointmentIntegrationTest(
         val token = jwtService.generateAccessToken(artist.id, Role.ARTIST)
         val client = tattooClientRepository.save(TattooClient(email = "client@test.com", firstName = "Jane", lastName = "Doe"))
         val unverified = appointmentRepository.save(
-            Appointment(
+            CustomAppointment(
                 artist = artist,
                 client = client,
-                tattooDescription = "A tattoo",
-                tattooPlacement = "arm",
-                tattooSize = "10x10cm",
-                firstTattoo = false,
-                coverUp = false,
-                color = false,
-                style = TattooStyle.REALISM,
-                verifiedAt = null
+                tattoo = TattooDetails(
+                    placement = "arm",
+                    size = "10x10cm",
+                    firstTattoo = false,
+                    coverUp = false,
+                    color = false,
+                    style = TattooStyle.REALISM,
+                ),
+                description = "A tattoo",
             )
         )
 

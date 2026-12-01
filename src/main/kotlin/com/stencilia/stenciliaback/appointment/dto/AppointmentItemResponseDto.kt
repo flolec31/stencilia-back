@@ -8,7 +8,7 @@ import java.util.*
 
 data class AppointmentItemResponseDto(
     val id: UUID,
-    val description: String?,
+    val description: String,
     val firstName: String,
     val lastName: String,
     val tattooPlacement: String,
@@ -20,11 +20,11 @@ data class AppointmentItemResponseDto(
 ) {
     constructor(appointment: Appointment, unreadMessages: Boolean) : this(
         id = appointment.id,
-        description = appointment.tattooDescription,
+        description = appointment.getTitle(),
         firstName = appointment.client.firstName,
         lastName = appointment.client.lastName,
-        tattooPlacement = appointment.tattooPlacement,
-        style = appointment.style,
+        tattooPlacement = appointment.tattoo.placement,
+        style = appointment.tattoo.style,
         receivedAt = LocalDate.ofInstant(appointment.verifiedAt, ZoneId.of("UTC")),
         new = appointment.new,
         archived = appointment.archived,

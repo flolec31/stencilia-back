@@ -1,9 +1,0 @@
---liquibase formatted sql
-
---changeset flolec:002-add-appointment-flash
-ALTER TABLE appointment
-    ADD COLUMN flash_image_key VARCHAR(1024),
-    ADD COLUMN flash_caption VARCHAR(255),
-    ALTER COLUMN tattoo_description DROP NOT NULL;
---rollback UPDATE appointment SET tattoo_description = COALESCE(flash_caption, '') WHERE tattoo_description IS NULL;
---rollback ALTER TABLE appointment ALTER COLUMN tattoo_description SET NOT NULL, DROP COLUMN flash_caption, DROP COLUMN flash_image_key;

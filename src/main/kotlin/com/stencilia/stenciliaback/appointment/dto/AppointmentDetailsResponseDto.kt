@@ -1,6 +1,7 @@
 package com.stencilia.stenciliaback.appointment.dto
 
 import com.stencilia.stenciliaback.appointment.entity.Appointment
+import com.stencilia.stenciliaback.appointment.entity.CustomAppointment
 import com.stencilia.stenciliaback.common.TattooStyle
 import java.time.LocalDate
 import java.time.ZoneId
@@ -28,13 +29,13 @@ data class AppointmentDetailsResponseDto(
         unreadMessages: Boolean
     ) : this(
         id = appointment.id,
-        tattooDescription = appointment.tattooDescription,
-        tattooPlacement = appointment.tattooPlacement,
-        tattooSize = appointment.tattooSize,
-        firstTattoo = appointment.firstTattoo,
-        coverUp = appointment.coverUp,
-        color = appointment.color,
-        style = appointment.style,
+        tattooDescription = (appointment as? CustomAppointment)?.description,
+        tattooPlacement = appointment.tattoo.placement,
+        tattooSize = appointment.tattoo.size,
+        firstTattoo = appointment.tattoo.firstTattoo,
+        coverUp = appointment.tattoo.coverUp,
+        color = appointment.tattoo.color,
+        style = appointment.tattoo.style,
         receivedAt = LocalDate.ofInstant(appointment.verifiedAt, ZoneId.of("UTC")),
         references = references,
         clientName = appointment.client.getFullName(),

@@ -123,14 +123,14 @@ class EmailServiceImpl(
         // Resend templates only substitute string/number values; they cannot loop over a list.
         // So the variable-length appointment list is pre-rendered here into a single HTML string,
         // injected via a triple-brace {{{APPOINTMENTS_HTML}}} variable (rendered as raw HTML).
-        // The tattoo description is client-supplied, so it must be HTML-escaped.
+        // The title is user-supplied, so it must be HTML-escaped.
         val appointmentsHtml = appointments.joinToString(separator = "", prefix = "<ul>", postfix = "</ul>") { appointment ->
             val link = UriComponentsBuilder.fromUriString(baseUrl)
                 .path("/appointment/${appointment.id}")
                 .toUriString()
             val date = LINKS_DATE_FORMATTER.format(appointment.submittedAt)
-            val description = escapeHtml(truncate(appointment.flashCaption ?: appointment.tattooDescription.orEmpty()))
-            "<li><a href=\"$link\">$date &ndash; &laquo; $description &raquo;</a></li>"
+            val title = escapeHtml(truncate(appointment.getTitle()))
+            "<li><a href=\"$link\">$date &ndash; &laquo; $title &raquo;</a></li>"
         }
         val variables = mapOf(
             "ARTIST_NAME" to appointments.first().artist.artistName,

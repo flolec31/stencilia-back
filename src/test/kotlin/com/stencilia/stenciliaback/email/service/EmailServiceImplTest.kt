@@ -1,6 +1,9 @@
 package com.stencilia.stenciliaback.email.service
 
 import com.stencilia.stenciliaback.appointment.entity.Appointment
+import com.stencilia.stenciliaback.appointment.entity.CustomAppointment
+import com.stencilia.stenciliaback.appointment.entity.FlashAppointment
+import com.stencilia.stenciliaback.appointment.entity.TattooDetails
 import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.artist.entity.TattooArtist
 import com.stencilia.stenciliaback.client.entity.TattooClient
@@ -239,10 +242,23 @@ class EmailServiceImplTest {
 
     @Test
     fun `sendAppointmentLinksEmail shows the caption of a flash request`() {
-        val appointment = buildAppointment(
-            description = "Plus petit",
-            submittedAt = Instant.parse("2026-09-09T10:00:00Z")
-        ).apply { flashCaption = "Serpent & pivoines" }
+        val appointment = FlashAppointment(
+            artist = buildArtist(),
+            client = TattooClient(email = "client@test.com", firstName = "Jane", lastName = "Doe"),
+            tattoo = TattooDetails(
+                placement = "forearm",
+                size = "10x10cm",
+                firstTattoo = false,
+                coverUp = false,
+                color = false,
+                style = TattooStyle.REALISM,
+            ),
+            imageKey = "appointment-flashes/key",
+            caption = "Serpent & pivoines",
+            precisions = "Plus petit",
+        ).apply {
+            this.submittedAt = Instant.parse("2026-09-09T10:00:00Z")
+        }
 
         emailService.sendAppointmentLinksEmail(listOf(appointment))
 
@@ -318,16 +334,19 @@ class EmailServiceImplTest {
         client: TattooClient = TattooClient(email = clientEmail, firstName = "Jane", lastName = "Doe"),
         description: String = "A beautiful dragon tattoo",
         submittedAt: Instant = Instant.now()
-    ): Appointment = Appointment(
+    ): Appointment = CustomAppointment(
         artist = artist,
         client = client,
-        tattooDescription = description,
-        tattooPlacement = "forearm",
-        tattooSize = "10x10cm",
-        firstTattoo = false,
-        coverUp = false,
-        color = false,
-        style = TattooStyle.REALISM,
-        submittedAt = submittedAt
-    )
+        tattoo = TattooDetails(
+            placement = "forearm",
+            size = "10x10cm",
+            firstTattoo = false,
+            coverUp = false,
+            color = false,
+            style = TattooStyle.REALISM,
+        ),
+        description = description,
+    ).apply {
+        this.submittedAt = submittedAt
+    }
 }

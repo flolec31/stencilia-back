@@ -3,7 +3,8 @@ package com.stencilia.stenciliaback.metrics
 import com.stencilia.stenciliaback.AbstractIntegrationTest
 import com.stencilia.stenciliaback.alert.entity.TestAccount
 import com.stencilia.stenciliaback.alert.repository.TestAccountRepository
-import com.stencilia.stenciliaback.appointment.entity.Appointment
+import com.stencilia.stenciliaback.appointment.entity.CustomAppointment
+import com.stencilia.stenciliaback.appointment.entity.TattooDetails
 import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.appointment.repository.AppointmentRepository
 import com.stencilia.stenciliaback.artist.entity.TattooArtist
@@ -65,12 +66,23 @@ class MetricsGaugeTest : AbstractIntegrationTest() {
         submittedAt: Instant = Instant.now(),
         isNew: Boolean = true,
     ) = appointmentRepository.save(
-        Appointment(
-            id = UUID.randomUUID(), artist = artist, client = client,
-            tattooDescription = "d", tattooPlacement = "arm", tattooSize = "S",
-            firstTattoo = false, coverUp = false, color = false, style = TattooStyle.BLACKWORK,
-            submittedAt = submittedAt, verifiedAt = verifiedAt, new = isNew, archived = false,
-        )
+        CustomAppointment(
+            artist = artist,
+            client = client,
+            tattoo = TattooDetails(
+                placement = "arm",
+                size = "S",
+                firstTattoo = false,
+                coverUp = false,
+                color = false,
+                style = TattooStyle.BLACKWORK,
+            ),
+            description = "d",
+        ).apply {
+            this.submittedAt = submittedAt
+            this.verifiedAt = verifiedAt
+            this.new = isNew
+        }
     )
 
     private fun gauge(name: String): Double {
