@@ -1,6 +1,11 @@
 package com.stencilia.stenciliaback.appointment.service.implementation
 
 import com.stencilia.stenciliaback.appointment.dto.ClientAppointmentDetailsResponseDto
+import com.stencilia.stenciliaback.appointment.dto.CustomDetailsResponseDto
+import com.stencilia.stenciliaback.appointment.dto.FlashDetailsResponseDto
+import com.stencilia.stenciliaback.appointment.entity.Appointment
+import com.stencilia.stenciliaback.appointment.entity.CustomAppointment
+import com.stencilia.stenciliaback.appointment.entity.FlashAppointment
 import com.stencilia.stenciliaback.appointment.dto.ReferenceDetailsResponseDto
 import com.stencilia.stenciliaback.appointment.repository.ReferenceRepository
 import com.stencilia.stenciliaback.appointment.service.AppointmentAccessService
@@ -31,6 +36,12 @@ class AppointmentClientServiceImpl(
         }
         val unreadMessages =
             messageRepository.existsByAppointmentIdAndSenderAndReadAtIsNull(appointment.id, MessageSender.ARTIST)
-        return ClientAppointmentDetailsResponseDto(appointment, references, unreadMessages)
+        return ClientAppointmentDetailsResponseDto(appointment, references, toCustomDetails(appointment), toFlashDetails(appointment), unreadMessages)
     }
+
+    private fun toCustomDetails(appointment: Appointment): CustomDetailsResponseDto? =
+        (appointment as? CustomAppointment)?.let { CustomDetailsResponseDto(it) }
+
+    private fun toFlashDetails(appointment: Appointment): FlashDetailsResponseDto? =
+        (appointment as? FlashAppointment)?.let { FlashDetailsResponseDto(it, storageService.getSignedUrl(it.imageKey)) }
 }

@@ -16,4 +16,6 @@ class CustomAppointment(
     var description: String,
 ) : Appointment(artist, client, tattoo) {
     override fun getTitle(): String = description
+
+    override fun getType() = AppointmentType.CUSTOM
 }

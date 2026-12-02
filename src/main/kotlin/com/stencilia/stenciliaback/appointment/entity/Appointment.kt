@@ -23,4 +23,6 @@ abstract class Appointment(
 
     /** What identifies the request at a glance, in a list. */
     abstract fun getTitle(): String
+
+    abstract fun getType(): AppointmentType
 }

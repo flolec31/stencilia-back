@@ -20,4 +20,6 @@ class FlashAppointment(
     var precisions: String? = null,
 ) : Appointment(artist, client, tattoo) {
     override fun getTitle(): String = caption
+
+    override fun getType() = AppointmentType.FLASH
 }

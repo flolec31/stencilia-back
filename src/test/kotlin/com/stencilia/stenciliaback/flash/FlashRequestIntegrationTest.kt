@@ -11,6 +11,7 @@ import com.stencilia.stenciliaback.email.service.EmailService
 import com.stencilia.stenciliaback.flash.entity.Flash
 import com.stencilia.stenciliaback.flash.repository.FlashRepository
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.NullSource
@@ -24,8 +25,7 @@ import org.springframework.http.MediaType
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials
@@ -34,6 +34,7 @@ import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3.S3Client
 import tools.jackson.databind.ObjectMapper
 import java.net.URI
+import java.time.Instant
 import java.util.UUID
 
 class FlashRequestIntegrationTest : AbstractAppointmentIntegrationTest() {
@@ -240,5 +241,84 @@ class FlashRequestIntegrationTest : AbstractAppointmentIntegrationTest() {
         s3Client.deleteObject { it.bucket(bucket).key(flash.imageKey) }
 
         assertFlashNotFound(flash.id)
+    }
+
+    // --- reading a flash request ---
+
+    private fun verifiedFlashRequest(caption: String = "Serpent", precisions: String? = "Plus petit"): FlashAppointment {
+        val artist = artistRepository.findBySlug("test-artist").orElseGet { createActivatedArtist() }
+        submit(form("flashId" to createFlash(artist, caption, style = "BLACKWORK").id, "precisions" to precisions))
+            .andExpect(status().isCreated)
+        return appointmentRepository.save(savedRequest().apply { verifiedAt = Instant.now() }) as FlashAppointment
+    }
+
+    private fun artistToken() = jwtService.generateAccessToken(artistRepository.findBySlug("test-artist").get().id, Role.ARTIST)
+
+    private fun readAsArtist(request: FlashAppointment) =
+        mockMvc.perform(get("/appointment/${request.id}").header("Authorization", "Bearer ${artistToken()}"))
+
+    private fun readAsClient(request: FlashAppointment) =
+        mockMvc.perform(
+            get("/client/appointment/${request.id}")
+                .header("Authorization", "Bearer ${jwtService.generateAccessToken(request.client.id, Role.CLIENT)}")
+        )
+
+    @Test
+    fun `artist details of a flash request return the flash`() {
+        val request = verifiedFlashRequest()
+
+        readAsArtist(request)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.type").value("FLASH"))
+            .andExpect(jsonPath("$.custom").value(null as Any?))
+            .andExpect(jsonPath("$.flash.caption").value("Serpent"))
+            .andExpect(jsonPath("$.flash.precisions").value("Plus petit"))
+            .andExpect(jsonPath("$.flash.imageUrl").value(containsString(request.imageKey)))
+            .andExpect(jsonPath("$.flash.imageUrl").value(containsString("X-Amz-Signature")))
+            .andExpect(jsonPath("$.style").value("BLACKWORK"))
+    }
+
+    @Test
+    fun `client details of a flash request return the flash`() {
+        val request = verifiedFlashRequest(precisions = null)
+
+        readAsClient(request)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.type").value("FLASH"))
+            .andExpect(jsonPath("$.custom").value(null as Any?))
+            .andExpect(jsonPath("$.flash.caption").value("Serpent"))
+            .andExpect(jsonPath("$.flash.precisions").value(null as Any?))
+            .andExpect(jsonPath("$.flash.imageUrl").value(containsString(request.imageKey)))
+    }
+
+    @Test
+    fun `inbox lists a flash request with its caption as title`() {
+        verifiedFlashRequest(caption = "Serpent et pivoines")
+
+        mockMvc.perform(get("/appointment/inbox").header("Authorization", "Bearer ${artistToken()}"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.content[0].type").value("FLASH"))
+            .andExpect(jsonPath("$.content[0].title").value("Serpent et pivoines"))
+    }
+
+    @Test
+    fun `a request keeps its flash after the artist edits and removes the flash`() {
+        val request = verifiedFlashRequest()
+        val flash = flashRepository.findAll().single()
+        mockMvc.perform(
+            patch("/artists/me/flashes/${flash.id}")
+                .header("Authorization", "Bearer ${artistToken()}")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"caption":"Autre","style":"REALISM"}""")
+        ).andExpect(status().isOk)
+        mockMvc.perform(delete("/artists/me/flashes/${flash.id}").header("Authorization", "Bearer ${artistToken()}"))
+            .andExpect(status().isNoContent)
+
+        for (read in listOf(readAsArtist(request), readAsClient(request))) {
+            read.andExpect(status().isOk)
+                .andExpect(jsonPath("$.flash.caption").value("Serpent"))
+                .andExpect(jsonPath("$.style").value("BLACKWORK"))
+        }
+        assertThat(storedContentType(request.imageKey)).isEqualTo("image/png")
     }
 }
