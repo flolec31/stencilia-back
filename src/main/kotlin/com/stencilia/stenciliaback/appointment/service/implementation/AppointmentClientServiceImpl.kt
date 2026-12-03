@@ -36,7 +36,13 @@ class AppointmentClientServiceImpl(
         }
         val unreadMessages =
             messageRepository.existsByAppointmentIdAndSenderAndReadAtIsNull(appointment.id, MessageSender.ARTIST)
-        return ClientAppointmentDetailsResponseDto(appointment, references, toCustomDetails(appointment), toFlashDetails(appointment), unreadMessages)
+        return ClientAppointmentDetailsResponseDto(
+            appointment,
+            references,
+            toCustomDetails(appointment),
+            toFlashDetails(appointment),
+            unreadMessages,
+        )
     }
 
     private fun toCustomDetails(appointment: Appointment): CustomDetailsResponseDto? =

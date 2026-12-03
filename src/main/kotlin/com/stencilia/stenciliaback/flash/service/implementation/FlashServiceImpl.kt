@@ -41,7 +41,7 @@ class FlashServiceImpl(
             Flash(
                 artist = artist,
                 imageKey = upload.key,
-                caption = caption,
+                caption = caption.trim(),
                 style = style,
                 // One below the lowest position puts it first without renumbering; gaps and negatives
                 // are harmless since positions only sort, and the next reorder rewrites them to 0..n-1.
@@ -54,7 +54,7 @@ class FlashServiceImpl(
     @Transactional
     override fun update(artistId: UUID, flashId: UUID, caption: String?, style: TattooStyle?): FlashResponseDto {
         val flash = findOwnedFlash(artistId, flashId)
-        caption?.let { flash.caption = it }
+        caption?.let { flash.caption = it.trim() }
         style?.let { flash.style = it }
         return FlashResponseDto(flash, storageService.getSignedUrl(flash.imageKey))
     }

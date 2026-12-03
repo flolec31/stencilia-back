@@ -21,7 +21,7 @@ class EmailServiceImpl(
     private val logger = LoggerFactory.getLogger(javaClass)
 
     companion object {
-        private const val MAX_DESCRIPTION_LENGTH = 100
+        private const val MAX_TITLE_LENGTH = 100
         private val LINKS_DATE_FORMATTER: DateTimeFormatter =
             DateTimeFormatter.ofPattern("dd/MM/yy").withZone(ZoneOffset.UTC)
     }
@@ -153,7 +153,7 @@ class EmailServiceImpl(
             .toUriString()
 
     private fun truncate(value: String): String =
-        if (value.length > MAX_DESCRIPTION_LENGTH) value.take(MAX_DESCRIPTION_LENGTH).trimEnd() + "..." else value
+        if (value.length > MAX_TITLE_LENGTH) value.take(MAX_TITLE_LENGTH).trimEnd() + "..." else value
 
     private fun escapeHtml(value: String): String = value
         .replace("&", "&amp;")

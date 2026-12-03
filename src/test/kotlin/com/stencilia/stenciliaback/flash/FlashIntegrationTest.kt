@@ -458,6 +458,27 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
     }
 
     @Test
+    fun `create flash trims the caption`() {
+        val artist = createActivatedArtist()
+
+        createFlash(tokenFor(artist), caption = "  Serpent  ")
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.caption").value("Serpent"))
+
+        assertThat(flashRepository.findAll().single().caption).isEqualTo("Serpent")
+    }
+
+    @Test
+    fun `update trims the caption`() {
+        val artist = createActivatedArtist()
+        val flash = saveFlash(artist, 0)
+
+        update(artist, flash.id, """{"caption":"  Pivoines\n"}""")
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.caption").value("Pivoines"))
+    }
+
+    @Test
     fun `update with an unknown style returns 400`() {
         val artist = createActivatedArtist()
 
