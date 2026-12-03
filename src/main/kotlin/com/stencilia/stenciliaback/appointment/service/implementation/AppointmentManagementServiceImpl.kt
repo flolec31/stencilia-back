@@ -1,9 +1,13 @@
 package com.stencilia.stenciliaback.appointment.service.implementation
 
 import com.stencilia.stenciliaback.appointment.dto.AppointmentDetailsResponseDto
+import com.stencilia.stenciliaback.appointment.dto.CustomDetailsResponseDto
+import com.stencilia.stenciliaback.appointment.dto.FlashDetailsResponseDto
 import com.stencilia.stenciliaback.appointment.dto.AppointmentItemResponseDto
 import com.stencilia.stenciliaback.appointment.dto.ReferenceDetailsResponseDto
 import com.stencilia.stenciliaback.appointment.entity.Appointment
+import com.stencilia.stenciliaback.appointment.entity.CustomAppointment
+import com.stencilia.stenciliaback.appointment.entity.FlashAppointment
 import com.stencilia.stenciliaback.appointment.exception.AppointmentAlreadyNewException
 import com.stencilia.stenciliaback.appointment.exception.AppointmentArchiveStateException
 import com.stencilia.stenciliaback.appointment.exception.CannotMarkArchivedAppointmentAsNewException
@@ -112,6 +116,18 @@ class AppointmentManagementServiceImpl(
         }
         val unreadMessages =
             messageRepository.existsByAppointmentIdAndSenderAndReadAtIsNull(appointment.id, MessageSender.CLIENT)
-        return AppointmentDetailsResponseDto(appointment, referencesDto, unreadMessages)
+        return AppointmentDetailsResponseDto(
+            appointment,
+            referencesDto,
+            toCustomDetails(appointment),
+            toFlashDetails(appointment),
+            unreadMessages,
+        )
     }
+
+    private fun toCustomDetails(appointment: Appointment): CustomDetailsResponseDto? =
+        (appointment as? CustomAppointment)?.let { CustomDetailsResponseDto(it) }
+
+    private fun toFlashDetails(appointment: Appointment): FlashDetailsResponseDto? =
+        (appointment as? FlashAppointment)?.let { FlashDetailsResponseDto(it, storageService.getSignedUrl(it.imageKey)) }
 }
