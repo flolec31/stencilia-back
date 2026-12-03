@@ -20,7 +20,7 @@ class Flash(
     var artist: TattooArtist,
     var imageKey: String,
     var caption: String,
-    @Enumerated(EnumType.STRING) var style: TattooStyle = TattooStyle.OTHER_UNKNOWN,
+    @Enumerated(EnumType.STRING) var style: TattooStyle,
     var position: Int,
     var createdAt: Instant = Instant.now(),
 )

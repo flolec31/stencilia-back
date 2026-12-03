@@ -34,7 +34,7 @@ class FlashController(
         authentication: JwtAuthenticationToken,
         @RequestParam("image") image: MultipartFile,
         @RequestParam @NotBlank @Size(max = 255) caption: String,
-        @RequestParam(defaultValue = "OTHER_UNKNOWN") style: TattooStyle,
+        @RequestParam style: TattooStyle,
     ): FlashResponseDto =
         flashService.create(authentication.subjectId, image, caption, style)
 

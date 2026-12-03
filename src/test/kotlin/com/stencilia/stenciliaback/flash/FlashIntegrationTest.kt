@@ -99,13 +99,14 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
                 artist = artist,
                 imageKey = "flashes/${artist.id}/${UUID.randomUUID()}",
                 caption = caption,
+                style = TattooStyle.REALISM,
                 position = position,
             )
         )
 
     private fun pngImage() = MockMultipartFile("image", "flash.png", "image/png", ByteArray(100))
 
-    private fun createFlash(token: String?, image: MockMultipartFile? = pngImage(), caption: String? = "Serpent", style: String? = null) =
+    private fun createFlash(token: String?, image: MockMultipartFile? = pngImage(), caption: String? = "Serpent", style: String? = "REALISM") =
         mockMvc.perform(
             multipart("/artists/me/flashes")
                 .apply { image?.let { file(it) } }
@@ -190,10 +191,10 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
     }
 
     @Test
-    fun `create flash without a style defaults to OTHER_UNKNOWN`() {
-        createFlash(tokenFor(createActivatedArtist()))
-            .andExpect(status().isCreated)
-            .andExpect(jsonPath("$.style").value("OTHER_UNKNOWN"))
+    fun `create flash without a style returns 400 and saves nothing`() {
+        createFlash(tokenFor(createActivatedArtist()), style = null).andExpect(status().isBadRequest)
+
+        assertThat(flashRepository.count()).isZero()
     }
 
     @Test
@@ -445,7 +446,7 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
 
         val saved = flashRepository.findById(flash.id).get()
         assertThat(saved.caption).isEqualTo("old")
-        assertThat(saved.style).isEqualTo(TattooStyle.OTHER_UNKNOWN)
+        assertThat(saved.style).isEqualTo(TattooStyle.REALISM)
     }
 
     @Test
