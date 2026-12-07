@@ -73,18 +73,19 @@ Tests spin up Postgres and s3mock via Testcontainers automatically. `EmailServic
 | POST   | `/auth/client/request-code`        | public | Email a 6-digit access code to a client  |
 | POST   | `/auth/client/verify-code`         | public | Verify code, returns JWT + refresh token |
 | POST   | `/auth/client/refresh`             | public | Rotate client refresh token              |
-| GET    | `/artists/{slug}`                  | public | Get artist public profile                |
+| GET    | `/artists/{slug}`                  | public | Get artist public profile and flashes    |
 | GET    | `/artists/slug-available`          | public | Check slug availability                  |
 | GET    | `/artists/me`                      | JWT    | Get own profile                          |
 | PATCH  | `/artists/me`                      | JWT    | Update profile                           |
 | POST   | `/artists/me/photo`                | JWT    | Upload profile photo                     |
 | DELETE | `/artists/me/photo`                | JWT    | Delete profile photo                     |
 | GET    | `/artists/me/flashes`              | JWT    | List own flashes in display order        |
-| POST   | `/artists/me/flashes`              | JWT    | Add a flash (multipart `image` + optional `caption`) in first position, max 50 |
-| PATCH  | `/artists/me/flashes/{id}`         | JWT    | Update a flash caption (`{ caption }`)   |
+| POST   | `/artists/me/flashes`              | JWT    | Add a flash (multipart `image` + `caption` + `style`) in first position, max 50 |
+| PATCH  | `/artists/me/flashes/{id}`         | JWT    | Update a flash (`{ caption?, style? }`)  |
 | DELETE | `/artists/me/flashes/{id}`         | JWT    | Remove a flash and its image             |
 | PUT    | `/artists/me/flashes/order`        | JWT    | Save the full flash order (`{ flashIds }`) |
-| POST   | `/appointment/{slug}`              | public | Submit appointment request               |
+| POST   | `/appointment/{slug}/custom`       | public | Submit a custom request                  |
+| POST   | `/appointment/{slug}/flash`        | public | Submit a request for one of the artist's flashes |
 | POST   | `/appointment/{slug}/reference`    | public | Upload reference photo                   |
 | GET    | `/appointment/verify`              | public | Verify appointment (client email link)   |
 | POST   | `/appointment/{slug}/links`        | public | Email a client their appointment links (always 204) |

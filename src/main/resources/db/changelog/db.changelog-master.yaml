@@ -27,3 +27,5 @@ databaseChangeLog:
       path: db/changelog/78-field-length-limits/
   - includeAll:
       path: db/changelog/79-flashes/
+  - includeAll:
+      path: db/changelog/80-flash-requests/

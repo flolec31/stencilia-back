@@ -1,7 +1,10 @@
 package com.stencilia.stenciliaback.email.service
 
 import com.stencilia.stenciliaback.appointment.entity.Appointment
-import com.stencilia.stenciliaback.appointment.entity.TattooStyle
+import com.stencilia.stenciliaback.appointment.entity.CustomAppointment
+import com.stencilia.stenciliaback.appointment.entity.FlashAppointment
+import com.stencilia.stenciliaback.appointment.entity.TattooDetails
+import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.artist.entity.TattooArtist
 import com.stencilia.stenciliaback.client.entity.TattooClient
 import com.stencilia.stenciliaback.email.client.ResendEmailClient
@@ -238,6 +241,44 @@ class EmailServiceImplTest {
     }
 
     @Test
+    fun `sendAppointmentLinksEmail shows the caption of a flash request`() {
+        val appointment = FlashAppointment(
+            artist = buildArtist(),
+            client = TattooClient(email = "client@test.com", firstName = "Jane", lastName = "Doe"),
+            tattoo = TattooDetails(
+                placement = "forearm",
+                size = "10x10cm",
+                firstTattoo = false,
+                coverUp = false,
+                color = false,
+                style = TattooStyle.REALISM,
+            ),
+            imageKey = "appointment-flashes/key",
+            caption = "Serpent & pivoines",
+            precisions = "Plus petit",
+        ).apply {
+            this.submittedAt = Instant.parse("2026-09-09T10:00:00Z")
+        }
+
+        emailService.sendAppointmentLinksEmail(listOf(appointment))
+
+        verify(resendEmailClient).sendEmail(
+            "client@test.com",
+            "retrieve-appointment-links",
+            mapOf(
+                "ARTIST_NAME" to "Test Artist",
+                "CLIENT_FIRSTNAME" to "Jane",
+                "APPOINTMENTS_HTML" to (
+                    "<ul>" +
+                        "<li><a href=\"http://localhost:8080/appointment/${appointment.id}\">" +
+                        "09/09/26 &ndash; &laquo; Serpent &amp; pivoines &raquo;</a></li>" +
+                        "</ul>"
+                    )
+            )
+        )
+    }
+
+    @Test
     fun `sendAppointmentLinksEmail truncates a long tattoo description to 100 chars with an ellipsis`() {
         val longDescription = "x".repeat(120)
         val appointment = buildAppointment(
@@ -293,16 +334,19 @@ class EmailServiceImplTest {
         client: TattooClient = TattooClient(email = clientEmail, firstName = "Jane", lastName = "Doe"),
         description: String = "A beautiful dragon tattoo",
         submittedAt: Instant = Instant.now()
-    ): Appointment = Appointment(
+    ): Appointment = CustomAppointment(
         artist = artist,
         client = client,
-        tattooDescription = description,
-        tattooPlacement = "forearm",
-        tattooSize = "10x10cm",
-        firstTattoo = false,
-        coverUp = false,
-        color = false,
-        style = TattooStyle.REALISM,
-        submittedAt = submittedAt
-    )
+        tattoo = TattooDetails(
+            placement = "forearm",
+            size = "10x10cm",
+            firstTattoo = false,
+            coverUp = false,
+            color = false,
+            style = TattooStyle.REALISM,
+        ),
+        description = description,
+    ).apply {
+        this.submittedAt = submittedAt
+    }
 }

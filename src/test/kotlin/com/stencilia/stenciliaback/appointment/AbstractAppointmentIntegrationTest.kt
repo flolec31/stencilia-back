@@ -2,7 +2,9 @@ package com.stencilia.stenciliaback.appointment
 
 import com.stencilia.stenciliaback.AbstractIntegrationTest
 import com.stencilia.stenciliaback.appointment.entity.Appointment
-import com.stencilia.stenciliaback.appointment.entity.TattooStyle
+import com.stencilia.stenciliaback.appointment.entity.CustomAppointment
+import com.stencilia.stenciliaback.appointment.entity.TattooDetails
+import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.appointment.repository.AppointmentRepository
 import com.stencilia.stenciliaback.appointment.repository.ReferenceRepository
 import com.stencilia.stenciliaback.artist.entity.TattooArtist
@@ -61,19 +63,26 @@ abstract class AbstractAppointmentIntegrationTest : AbstractIntegrationTest() {
         submittedAt: Instant = Instant.now(),
     ): Appointment =
         appointmentRepository.save(
-            Appointment(
+            CustomAppointment(
                 artist = artist,
                 client = client,
-                tattooDescription = description,
-                tattooPlacement = "forearm",
-                tattooSize = "10x10cm",
-                firstTattoo = false,
-                coverUp = false,
-                color = false,
-                style = TattooStyle.REALISM,
-                submittedAt = submittedAt,
-                verifiedAt = verifiedAt,
-                archived = archived,
-            )
+                tattoo = TattooDetails(
+                    placement = "forearm",
+                    size = "10x10cm",
+                    firstTattoo = false,
+                    coverUp = false,
+                    color = false,
+                    style = TattooStyle.REALISM,
+                ),
+                description = description,
+            ).apply {
+                this.submittedAt = submittedAt
+                this.verifiedAt = verifiedAt
+                this.archived = archived
+            }
         )
+
+    /* Builds a submission body: everything but the [projectFields] goes in the nested `common` object. */
+    protected fun requestBody(fields: Map<String, Any?>, vararg projectFields: String): Map<String, Any?> =
+        fields.filterKeys { it in projectFields } + ("common" to fields.filterKeys { it !in projectFields })
 }

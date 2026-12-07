@@ -1,6 +1,9 @@
 package com.stencilia.stenciliaback.appointment.service.implementation
 
-import com.stencilia.stenciliaback.appointment.dto.AppointmentFormRequestDto
+import com.stencilia.stenciliaback.appointment.dto.AppointmentCommonRequestDto
+import com.stencilia.stenciliaback.appointment.dto.CustomAppointmentRequestDto
+import com.stencilia.stenciliaback.appointment.dto.FlashAppointmentRequestDto
+import com.stencilia.stenciliaback.appointment.entity.Appointment
 import com.stencilia.stenciliaback.appointment.event.AppointmentLinksRequested
 import com.stencilia.stenciliaback.appointment.event.AppointmentRequestSubmittedEvent
 import com.stencilia.stenciliaback.appointment.event.AppointmentRequestVerifiedEvent
@@ -8,8 +11,11 @@ import com.stencilia.stenciliaback.appointment.exception.AppointmentNotFoundExce
 import com.stencilia.stenciliaback.appointment.repository.AppointmentRepository
 import com.stencilia.stenciliaback.appointment.repository.ReferenceRepository
 import com.stencilia.stenciliaback.appointment.service.AppointmentSubmissionService
+import com.stencilia.stenciliaback.artist.entity.TattooArtist
 import com.stencilia.stenciliaback.artist.service.TattooArtistService
+import com.stencilia.stenciliaback.client.entity.TattooClient
 import com.stencilia.stenciliaback.client.service.TattooClientService
+import com.stencilia.stenciliaback.flash.service.FlashService
 import com.stencilia.stenciliaback.storage.dto.ImageUploadResponseDto
 import com.stencilia.stenciliaback.storage.service.ImageUploadService
 import org.springframework.context.ApplicationEventPublisher
@@ -27,19 +33,29 @@ class AppointmentSubmissionServiceImpl(
     private val tattooClientService: TattooClientService,
     private val imageUploadService: ImageUploadService,
     private val appointmentRepository: AppointmentRepository,
-    private val referenceRepository: ReferenceRepository
+    private val referenceRepository: ReferenceRepository,
+    private val flashService: FlashService,
 ) : AppointmentSubmissionService {
 
     @Transactional
-    override fun save(appointmentDto: AppointmentFormRequestDto, slug: String) {
+    override fun submitCustomRequest(slug: String, request: CustomAppointmentRequestDto) =
+        submit(slug, request.common) { artist, client -> request.toEntity(artist, client) }
+
+    @Transactional
+    override fun submitFlashRequest(slug: String, request: FlashAppointmentRequestDto) =
+        submit(slug, request.common) { artist, client ->
+            request.toEntity(artist, client, flashService.copyForRequest(artist.id, request.flashId))
+        }
+
+    private fun submit(
+        slug: String,
+        common: AppointmentCommonRequestDto,
+        toEntity: (TattooArtist, TattooClient) -> Appointment,
+    ) {
         val artist = tattooArtistService.findBySlug(slug)
-        val client = tattooClientService.findOrCreate(
-            appointmentDto.email,
-            appointmentDto.firstName,
-            appointmentDto.lastName
-        )
-        val appointment = appointmentRepository.save(appointmentDto.toEntity(artist, client))
-        referenceRepository.saveAll(appointmentDto.references.map { it.toEntity(appointment) })
+        val client = tattooClientService.findOrCreate(common.email, common.firstName, common.lastName)
+        val appointment = appointmentRepository.save(toEntity(artist, client))
+        referenceRepository.saveAll(common.references.map { it.toEntity(appointment) })
         eventPublisher.publishEvent(AppointmentRequestSubmittedEvent(appointment))
     }
 

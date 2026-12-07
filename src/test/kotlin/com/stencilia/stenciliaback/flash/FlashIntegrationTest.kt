@@ -6,6 +6,7 @@ import com.stencilia.stenciliaback.artist.entity.TattooArtist
 import com.stencilia.stenciliaback.artist.repository.TattooArtistRepository
 import com.stencilia.stenciliaback.auth.Role
 import com.stencilia.stenciliaback.auth.service.JwtService
+import com.stencilia.stenciliaback.common.TattooStyle
 import com.stencilia.stenciliaback.flash.entity.Flash
 import com.stencilia.stenciliaback.flash.repository.FlashRepository
 import org.assertj.core.api.Assertions.assertThat
@@ -14,6 +15,8 @@ import org.hamcrest.Matchers.matchesPattern
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.MediaType
@@ -90,23 +93,25 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
 
     private fun tokenFor(artist: TattooArtist) = jwtService.generateAccessToken(artist.id, Role.ARTIST)
 
-    private fun saveFlash(artist: TattooArtist, position: Int, caption: String? = null): Flash =
+    private fun saveFlash(artist: TattooArtist, position: Int, caption: String = "Serpent"): Flash =
         flashRepository.save(
             Flash(
                 artist = artist,
                 imageKey = "flashes/${artist.id}/${UUID.randomUUID()}",
                 caption = caption,
+                style = TattooStyle.REALISM,
                 position = position,
             )
         )
 
     private fun pngImage() = MockMultipartFile("image", "flash.png", "image/png", ByteArray(100))
 
-    private fun createFlash(token: String?, image: MockMultipartFile? = pngImage(), caption: String? = null) =
+    private fun createFlash(token: String?, image: MockMultipartFile? = pngImage(), caption: String? = "Serpent", style: String? = "REALISM") =
         mockMvc.perform(
             multipart("/artists/me/flashes")
                 .apply { image?.let { file(it) } }
                 .apply { caption?.let { param("caption", it) } }
+                .apply { style?.let { param("style", it) } }
                 .apply { token?.let { header("Authorization", "Bearer $it") } }
         )
 
@@ -135,23 +140,21 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
     }
 
     @Test
-    fun `create flash without caption saves no caption`() {
+    fun `create flash without a caption returns 400 and saves nothing`() {
         val artist = createActivatedArtist()
 
-        createFlash(tokenFor(artist))
-            .andExpect(status().isCreated)
-            .andExpect(jsonPath("$.caption").value(null as String?))
+        createFlash(tokenFor(artist), caption = null).andExpect(status().isBadRequest)
 
-        assertThat(flashRepository.findAll().single().caption).isNull()
+        assertThat(flashRepository.count()).isZero()
     }
 
     @Test
-    fun `create flash with blank caption saves no caption`() {
+    fun `create flash with a blank caption returns 400 and saves nothing`() {
         val artist = createActivatedArtist()
 
-        createFlash(tokenFor(artist), caption = "   ").andExpect(status().isCreated)
+        createFlash(tokenFor(artist), caption = "   ").andExpect(status().isBadRequest)
 
-        assertThat(flashRepository.findAll().single().caption).isNull()
+        assertThat(flashRepository.count()).isZero()
     }
 
     @Test
@@ -169,6 +172,34 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
         val artist = createActivatedArtist()
 
         createFlash(tokenFor(artist), caption = "a".repeat(256)).andExpect(status().isBadRequest)
+
+        assertThat(flashRepository.count()).isZero()
+    }
+
+    @Test
+    fun `create flash with a style saves and returns it`() {
+        val artist = createActivatedArtist()
+
+        createFlash(tokenFor(artist), style = "BLACKWORK")
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.style").value("BLACKWORK"))
+
+        mockMvc.perform(get("/artists/me/flashes").header("Authorization", "Bearer ${tokenFor(artist)}"))
+            .andExpect(jsonPath("$[0].style").value("BLACKWORK"))
+        mockMvc.perform(get("/artists/${artist.slug}"))
+            .andExpect(jsonPath("$.flashes[0].style").value("BLACKWORK"))
+    }
+
+    @Test
+    fun `create flash without a style returns 400 and saves nothing`() {
+        createFlash(tokenFor(createActivatedArtist()), style = null).andExpect(status().isBadRequest)
+
+        assertThat(flashRepository.count()).isZero()
+    }
+
+    @Test
+    fun `create flash with an unknown style returns 400 and saves nothing`() {
+        createFlash(tokenFor(createActivatedArtist()), style = "CUBISM").andExpect(status().isBadRequest)
 
         assertThat(flashRepository.count()).isZero()
     }
@@ -256,12 +287,40 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
         mockMvc.perform(get("/artists/me/flashes")).andExpect(status().isUnauthorized)
     }
 
+    // --- flashes in profiles ---
+
     @Test
-    fun `public profile does not expose flashes`() {
+    fun `public profile returns the artist flashes in display order`() {
         val artist = createActivatedArtist()
-        saveFlash(artist, 0, "hidden")
+        val second = saveFlash(artist, 1, "second")
+        val first = saveFlash(artist, 0, "first")
 
         mockMvc.perform(get("/artists/${artist.slug}"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.profile.artistName").value("Test Artist"))
+            .andExpect(jsonPath("$.flashes.length()").value(2))
+            .andExpect(jsonPath("$.flashes[0].id").value(first.id.toString()))
+            .andExpect(jsonPath("$.flashes[0].caption").value("first"))
+            .andExpect(jsonPath("$.flashes[0].imageUrl").value(containsString("X-Amz-Signature")))
+            .andExpect(jsonPath("$.flashes[1].id").value(second.id.toString()))
+    }
+
+    @Test
+    fun `public profile returns an empty list when the artist has no flash`() {
+        val artist = createActivatedArtist()
+        saveFlash(createActivatedArtist(slug = "other-artist"), 0)
+
+        mockMvc.perform(get("/artists/${artist.slug}"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.flashes.length()").value(0))
+    }
+
+    @Test
+    fun `own profile does not include flashes`() {
+        val artist = createActivatedArtist()
+        saveFlash(artist, 0)
+
+        mockMvc.perform(get("/artists/me").header("Authorization", "Bearer ${tokenFor(artist)}"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.flashes").doesNotExist())
     }
@@ -290,8 +349,9 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
         assertThat(orderedIds(artist)).containsExactly(flash.id, other.id)
     }
 
-    @Test
-    fun `update caption with null clears it`() {
+    @ParameterizedTest
+    @ValueSource(strings = ["""{"caption":null}""", "{}", """{"caption":""}""", """{"caption":"   "}"""])
+    fun `update with a blank caption or nothing to change returns 400 and keeps the old caption`(body: String) {
         val artist = createActivatedArtist()
         val flash = saveFlash(artist, 0, "old")
 
@@ -299,10 +359,10 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
             patch("/artists/me/flashes/${flash.id}")
                 .header("Authorization", "Bearer ${tokenFor(artist)}")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"caption":null}""")
-        ).andExpect(status().isOk)
+                .content(body)
+        ).andExpect(status().isBadRequest)
 
-        assertThat(flashRepository.findById(flash.id).get().caption).isNull()
+        assertThat(flashRepository.findById(flash.id).get().caption).isEqualTo("old")
     }
 
     @Test
@@ -333,6 +393,97 @@ class FlashIntegrationTest : AbstractIntegrationTest() {
         ).andExpect(status().isBadRequest)
 
         assertThat(flashRepository.findById(flash.id).get().caption).isEqualTo("old")
+    }
+
+    private fun update(artist: TattooArtist, flashId: UUID, body: String) =
+        mockMvc.perform(
+            patch("/artists/me/flashes/$flashId")
+                .header("Authorization", "Bearer ${tokenFor(artist)}")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+        )
+
+    @Test
+    fun `update changes the style`() {
+        val artist = createActivatedArtist()
+        val flash = saveFlash(artist, 0)
+
+        update(artist, flash.id, """{"style":"BLACKWORK"}""")
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.style").value("BLACKWORK"))
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["""{"caption":"new"}""", """{"caption":"new","style":null}"""])
+    fun `update without a style keeps the current one`(body: String) {
+        val artist = createActivatedArtist()
+        val flash = saveFlash(artist, 0)
+        update(artist, flash.id, """{"style":"BLACKWORK"}""").andExpect(status().isOk)
+
+        update(artist, flash.id, body)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.style").value("BLACKWORK"))
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["""{"style":"BLACKWORK"}""", """{"caption":null,"style":"BLACKWORK"}"""])
+    fun `update without a caption keeps the current one`(body: String) {
+        val artist = createActivatedArtist()
+        val flash = saveFlash(artist, 0, "old")
+
+        update(artist, flash.id, body)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.caption").value("old"))
+            .andExpect(jsonPath("$.style").value("BLACKWORK"))
+    }
+
+    @Test
+    fun `update with a blank caption returns 400 and changes nothing even with a style`() {
+        val artist = createActivatedArtist()
+        val flash = saveFlash(artist, 0, "old")
+
+        update(artist, flash.id, """{"caption":"   ","style":"BLACKWORK"}""").andExpect(status().isBadRequest)
+
+        val saved = flashRepository.findById(flash.id).get()
+        assertThat(saved.caption).isEqualTo("old")
+        assertThat(saved.style).isEqualTo(TattooStyle.REALISM)
+    }
+
+    @Test
+    fun `update accepts a caption on several lines`() {
+        val artist = createActivatedArtist()
+
+        update(artist, saveFlash(artist, 0).id, """{"caption":"Serpent\net pivoines"}""")
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.caption").value("Serpent\net pivoines"))
+    }
+
+    @Test
+    fun `create flash trims the caption`() {
+        val artist = createActivatedArtist()
+
+        createFlash(tokenFor(artist), caption = "  Serpent  ")
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.caption").value("Serpent"))
+
+        assertThat(flashRepository.findAll().single().caption).isEqualTo("Serpent")
+    }
+
+    @Test
+    fun `update trims the caption`() {
+        val artist = createActivatedArtist()
+        val flash = saveFlash(artist, 0)
+
+        update(artist, flash.id, """{"caption":"  Pivoines\n"}""")
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.caption").value("Pivoines"))
+    }
+
+    @Test
+    fun `update with an unknown style returns 400`() {
+        val artist = createActivatedArtist()
+
+        update(artist, saveFlash(artist, 0).id, """{"style":"CUBISM"}""").andExpect(status().isBadRequest)
     }
 
     @Test

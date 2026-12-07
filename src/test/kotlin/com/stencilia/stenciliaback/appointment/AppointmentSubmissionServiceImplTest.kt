@@ -31,7 +31,7 @@ class AppointmentSubmissionServiceImplTest {
     @BeforeEach
     fun setUp() {
         service = AppointmentSubmissionServiceImpl(
-            mock(), tattooArtistService, mock(), imageUploadService, mock(), mock()
+            mock(), tattooArtistService, mock(), imageUploadService, mock(), mock(), mock()
         )
     }
 

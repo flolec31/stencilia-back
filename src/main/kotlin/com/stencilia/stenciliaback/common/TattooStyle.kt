@@ -1,4 +1,4 @@
-package com.stencilia.stenciliaback.appointment.entity
+package com.stencilia.stenciliaback.common
 
 enum class TattooStyle {
     FINE_LINE,

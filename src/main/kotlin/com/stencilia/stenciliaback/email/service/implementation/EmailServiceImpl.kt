@@ -21,7 +21,7 @@ class EmailServiceImpl(
     private val logger = LoggerFactory.getLogger(javaClass)
 
     companion object {
-        private const val MAX_DESCRIPTION_LENGTH = 100
+        private const val MAX_TITLE_LENGTH = 100
         private val LINKS_DATE_FORMATTER: DateTimeFormatter =
             DateTimeFormatter.ofPattern("dd/MM/yy").withZone(ZoneOffset.UTC)
     }
@@ -123,14 +123,14 @@ class EmailServiceImpl(
         // Resend templates only substitute string/number values; they cannot loop over a list.
         // So the variable-length appointment list is pre-rendered here into a single HTML string,
         // injected via a triple-brace {{{APPOINTMENTS_HTML}}} variable (rendered as raw HTML).
-        // The tattoo description is client-supplied, so it must be HTML-escaped.
+        // The title is user-supplied, so it must be HTML-escaped.
         val appointmentsHtml = appointments.joinToString(separator = "", prefix = "<ul>", postfix = "</ul>") { appointment ->
             val link = UriComponentsBuilder.fromUriString(baseUrl)
                 .path("/appointment/${appointment.id}")
                 .toUriString()
             val date = LINKS_DATE_FORMATTER.format(appointment.submittedAt)
-            val description = escapeHtml(truncate(appointment.tattooDescription))
-            "<li><a href=\"$link\">$date &ndash; &laquo; $description &raquo;</a></li>"
+            val title = escapeHtml(truncate(appointment.getTitle()))
+            "<li><a href=\"$link\">$date &ndash; &laquo; $title &raquo;</a></li>"
         }
         val variables = mapOf(
             "ARTIST_NAME" to appointments.first().artist.artistName,
@@ -153,7 +153,7 @@ class EmailServiceImpl(
             .toUriString()
 
     private fun truncate(value: String): String =
-        if (value.length > MAX_DESCRIPTION_LENGTH) value.take(MAX_DESCRIPTION_LENGTH).trimEnd() + "..." else value
+        if (value.length > MAX_TITLE_LENGTH) value.take(MAX_TITLE_LENGTH).trimEnd() + "..." else value
 
     private fun escapeHtml(value: String): String = value
         .replace("&", "&amp;")
