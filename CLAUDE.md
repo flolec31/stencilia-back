@@ -6,6 +6,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 After completing any task, ask yourself: does this change introduce new endpoints, env vars, stack choices, conventions, or setup steps? If yes, update `CLAUDE.md` and/or `README.md` accordingly. Skip if nothing externally observable changed.
 
+**README check, before the last commit of every ticket.** The README must let a new developer understand the app, run it and test it, and nothing in it may be outdated. Go through the diff and update the matching section in the same PR:
+
+| The diff touches | README section to check |
+|---|---|
+| A controller mapping or its access rule in `SecurityConfig` | API overview |
+| `application.yaml`, a `@ConfigurationProperties` or an `@Value` (new, renamed, removed, **or a changed default**) | Environment variables, and the `application-local.yaml` example if local runs need it |
+| `compose.yaml`, profiles, `TestcontainersConfiguration`, `src/test/resources/application.yaml` | Running locally, Running tests |
+| `build.gradle.kts`, the JDK version, an external service | Tech stack, Running locally |
+| `.github/workflows/`, `Dockerfile` | CI, Deployment |
+| Metrics or admin alerts | Monitoring |
+| A user-facing capability added or removed | Introduction |
+
+Check for statements the change makes false, not only for missing ones (e.g. a "later" that has now shipped). In the final summary, say which README sections were updated, or that none needed it.
+
 ## Issue references
 
 Issues live in two repos: `flolec31/stencilia-product` (product/epic level) and `flolec31/stencilia-back` (backend). **Every backend change references a stencilia-back issue**, never a product issue directly. When a product issue needs backend work, create a matching **daughter** issue in stencilia-back and attach it to the parent as a native GitHub **sub-issue** (cross-repo sub-issues are supported within the owner), so the parent/child hierarchy is real GitHub metadata, not body text; if front-end work is also needed, a sibling daughter is created in the front repo too. Wiring a sub-issue is a REST call on the **parent**: `gh api --method POST repos/flolec31/stencilia-product/issues/<parentNo>/sub_issues -F sub_issue_id=<childDbId>` where `<childDbId>` is the daughter's internal id (`gh api repos/flolec31/stencilia-back/issues/<childNo> --jq .id`), not its issue number.
@@ -28,9 +42,9 @@ Why: GitHub's bare `#N` is repo-local (in a stencilia-back commit/PR, `#2` means
 # Run a single test class
 ./gradlew test --tests "com.stencilia.stenciliaback.SomeTest"
 
-# Run the app locally (with Testcontainers instead of Docker Compose)
-./gradlew bootRun --args='--spring.profiles.active=test'
-# Or via the test main entry point:
+# Run the app locally (Docker Compose, needs application-local.yaml)
+./gradlew bootRun --args='--spring.profiles.active=local'
+# Or on a throwaway Testcontainers Postgres (test config, no object storage)
 ./gradlew bootTestRun
 ```
 

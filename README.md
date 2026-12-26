@@ -3,7 +3,15 @@
 [![CI](https://github.com/flolec31/stencilia-back/actions/workflows/ci.yml/badge.svg)](https://github.com/flolec31/stencilia-back/actions/workflows/ci.yml)
 [![Build & publish image](https://github.com/flolec31/stencilia-back/actions/workflows/publish.yml/badge.svg)](https://github.com/flolec31/stencilia-back/actions/workflows/publish.yml)
 
-Backend API for **Stencilia** — a tattoo appointment booking platform. Artists register and manage their profile; clients submit appointment requests through the artist's public booking page.
+Backend API for **Stencilia**, a tattoo appointment booking platform.
+
+- **Artists** register, then manage their public page: profile, photo and flashes (ready-made designs).
+- **Clients** need no account. From an artist's public page they request a custom tattoo or one of the
+  artist's flashes, then confirm the request from a link sent by email.
+- **Artists** handle confirmed requests from an inbox and an archive. Artist and client discuss each request in a
+  message thread (text and images); the client opens it with a 6-digit code received by email.
+- **The admin** gets Telegram alerts (new artist, new request, support message, technical failures) and
+  Prometheus metrics.
 
 ## Tech stack
 
@@ -12,50 +20,81 @@ Backend API for **Stencilia** — a tattoo appointment booking platform. Artists
 - JWT authentication (HMAC-SHA256, stateless, refresh tokens in DB)
 - S3-compatible object storage via AWS SDK v2 (adobe/s3mock locally)
 - Transactional email via [Resend](https://resend.com)
+- Micrometer / Prometheus metrics, admin alerts via the Telegram Bot API
 - Gradle (Kotlin DSL) with a version catalog (`gradle/libs.versions.toml`)
+- Testcontainers for tests, SonarCloud for code quality
 
 ## Running locally
 
-**Prerequisites:** Docker (for Postgres + s3mock via Compose), JDK 24.
+**Prerequisites:** Docker (running) and JDK 24. If you have another JDK, Gradle downloads JDK 24 for the build.
 
-```bash
-# Start Postgres + s3mock
-docker compose up -d
-
-# Run the app (picks up application-local.yaml for secrets)
-./gradlew bootRun
-```
-
-Create `src/main/resources/application-local.yaml` with:
+**1. Create `src/main/resources/application-local.yaml`** (gitignored, it holds your secrets):
 
 ```yaml
 resend:
   api-key: re_...
 
 app:
-  base-url: http://localhost:8080
+  base-url: http://localhost:5173 # the frontend, used to build the links in emails
+  cors:
+    allowed-origins:
+      - http://localhost:5173
   jwt:
-    secret: <base64-encoded 256-bit secret>
+    secret: <output of `openssl rand -base64 32`>
+  support:
+    notification-email: you@example.com
   storage:
     endpoint: http://localhost:9000
     bucket: stencilia
-    access-key: minioadmin
+    access-key: minioadmin # s3mock accepts any credentials
     secret-key: minioadmin
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
 ```
 
-Alternatively, run with Testcontainers (no Docker Compose needed):
+**2. Run the app** with the `local` profile, which is what loads that file:
 
 ```bash
-./gradlew bootTestRun
+./gradlew bootRun --args='--spring.profiles.active=local'
 ```
+
+This starts Postgres and s3mock from `compose.yaml`, connects to that database and applies the Liquibase
+migrations. The API listens on `http://localhost:8080`, with Swagger UI at `http://localhost:8080/swagger-ui.html`.
+
+**Emails:** they use templates stored in the Resend account, so they are only delivered with a key from an account
+that has those templates. Without one the app still runs, but no email arrives. You can then read what the email would
+have carried in the database: the artist's sign-up token in `verification_token`, the client's access code in
+`client_access_code`.
+
+**Without Compose or a local config file:** `./gradlew bootTestRun` runs the app on a throwaway Testcontainers
+Postgres with the test configuration. No email is delivered, Swagger UI is off and object storage is not configured,
+so anything involving images fails.
 
 ## Running tests
 
+Docker must be running; no other setup is needed.
+
 ```bash
 ./gradlew test
+
+# A single class
+./gradlew test --tests "com.stencilia.stenciliaback.flash.FlashIntegrationTest"
 ```
 
-Tests spin up Postgres and s3mock via Testcontainers automatically. `EmailService` is mocked — no real emails are sent.
+Tests start their own Postgres and s3mock via Testcontainers. No real emails are sent.
+
+## Changing dependencies
+
+Gradle verifies dependency checksums. After adding, removing or updating a dependency or plugin, regenerate them,
+otherwise CI fails:
+
+```bash
+./gradlew --write-verification-metadata sha256 --refresh-dependencies dependencies buildEnvironment
+```
 
 ## API overview
 
@@ -109,7 +148,7 @@ Tests spin up Postgres and s3mock via Testcontainers automatically. `EmailServic
 
 `JWT` means an artist access token, `client JWT` a client access token (from `/auth/client/verify-code`).
 
-Swagger UI is disabled in production (`springdoc.swagger-ui.enabled: false`). Enable it locally by overriding in `application-local.yaml`.
+Swagger UI and the OpenAPI docs are disabled by default; the `application-local.yaml` above enables them.
 
 ## Environment variables
 
@@ -119,9 +158,9 @@ Swagger UI is disabled in production (`springdoc.swagger-ui.enabled: false`). En
 | `SPRING_DATASOURCE_USERNAME`     | Database username                                                               |
 | `SPRING_DATASOURCE_PASSWORD`     | Database password                                                               |
 | `APP_JWT_SECRET`                 | Base64-encoded HMAC-SHA256 secret (min 256 bits)                                |
-| `APP_BASE_URL`                   | Frontend base URL used to build email links (`/appointment/{id}`, `/dashboard`) |
+| `APP_BASE_URL`                   | Frontend base URL used to build the links in emails                              |
 | `APP_CORS_ALLOWED_ORIGINS`       | Comma-separated list of allowed CORS origins                                    |
-| `APP_EMAIL_FROM`                 | Sender address (default: `noreply@stencilia.me`)                                  |
+| `APP_EMAIL_FROM`                 | Sender address (default: `Stencilia <contact@stencilia.fr>`)                    |
 | `APP_SUPPORT_NOTIFICATION_EMAIL` | Recipient for new support/contact message notifications                         |
 | `RESEND_API_KEY`                 | Resend API key                                                                  |
 | `APP_STORAGE_ENDPOINT`           | S3-compatible endpoint URL                                                      |
@@ -134,8 +173,19 @@ Swagger UI is disabled in production (`springdoc.swagger-ui.enabled: false`). En
 | `APP_METRICS_USERNAME`           | Basic-auth username the metrics scraper uses for `/actuator/prometheus` (unset → endpoint locked) |
 | `APP_METRICS_PASSWORD`           | Basic-auth password for `/actuator/prometheus` (unset → endpoint locked)         |
 
-The list of **test accounts** (emails that fire no product alert and, later, count in no metric)
-is edited directly in the `test_account` DB table — there is no admin UI or endpoint for it.
+The list of **test accounts** (emails that fire no product alert and count in no metric)
+is edited directly in the `test_account` DB table: there is no admin UI or endpoint for it.
+
+## Monitoring
+
+The app only exposes its metrics, on `/actuator/prometheus`: JVM and HTTP metrics plus the `stencilia_*` product
+gauges (artists, requests, page visits). Collection, dashboards and alert rules live in the separate
+`stencilia-monitoring` repository. The app itself sends the Telegram alerts for product events, server errors
+and failed emails.
+
+## CI
+
+Every pull request to `main` runs the tests and a SonarCloud analysis (`ci.yml`, needs the `SONAR_TOKEN` secret).
 
 ## Deployment
 
