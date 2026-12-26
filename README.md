@@ -189,24 +189,18 @@ Every pull request to `main` runs the tests and a SonarCloud analysis (`ci.yml`,
 
 ## Deployment
 
-The app is containerised (`Dockerfile`) and deployed to a VPS as two containers
-(`stencilia-back` + a tunnel-based reverse proxy). The **Build & publish image** workflow (`publish.yml`)
-builds and pushes the image to GHCR on every push to `main`; releasing to the VPS is the separate
-**Deploy to VPS** workflow (`deploy.yml`), a **manual** `workflow_dispatch` run (choose `main`
-for the latest build, or `sha-<sha>` to pin/roll back). The deploy SSHes into the box, updates
-the image tag, runs `docker compose pull && up -d`, and waits for the `/actuator/health`
-healthcheck before finishing.
+The app is containerised (`Dockerfile`) and runs on a VPS behind a tunnel-based reverse proxy.
 
-The VPS's `~/app/docker-compose.yml` and `~/app/.env` are the single source of truth and are **not**
-mirrored here; the deploy job runs `docker compose pull/up` against whatever's on the box.
+- **Build & publish image** (`publish.yml`) pushes the image to GHCR on every push to `main`.
+- **Deploy to VPS** (`deploy.yml`) is manual: Actions → **Deploy to VPS** → **Run workflow**, with `tag = main`
+  (latest) or `sha-<sha>` (pin or roll back). It sets `IMAGE_TAG` in `~/app/.env`, pulls, restarts, and fails if
+  the container never reports healthy.
 
-**One-time setup** — in the repo (Settings → Secrets and variables → Actions): secrets `VPS_SSH_KEY`
-(deploy private key) and `VPS_KNOWN_HOSTS` (`ssh-keyscan <host>`); variables `VPS_HOST`, `VPS_USER`.
-On the VPS, `~/app/docker-compose.yml` must point the image at `ghcr.io/flolec31/stencilia-back:${IMAGE_TAG:-main}`,
-carry a `wget`-based `/actuator/health` healthcheck, and have the reverse-proxy sidecar depend on it
-with `condition: service_healthy`; `~/app/.env` (chmod 600) holds `IMAGE_TAG`, the tunnel token, and the
-runtime vars above (note: DB uses `SPRING_DATASOURCE_*`, not `DB_*`).
+**One-time setup**
 
-**Deploy**: Actions → **Deploy to VPS** → **Run workflow** → `tag = main` (latest) or `sha-<sha>` (pin/rollback).
-The job rewrites `IMAGE_TAG` in `~/app/.env`, pulls, restarts, and fails if the container never
-reports healthy.
+- In the repo (Settings → Secrets and variables → Actions): secrets `VPS_SSH_KEY` (deploy private key) and
+  `VPS_KNOWN_HOSTS` (`ssh-keyscan <host>`); variables `VPS_HOST` and `VPS_USER`.
+- On the VPS, `~/app/docker-compose.yml` (not mirrored here) uses the image
+  `ghcr.io/flolec31/stencilia-back:${IMAGE_TAG:-main}`, has a `wget`-based `/actuator/health` healthcheck, and makes
+  the reverse proxy depend on it with `condition: service_healthy`.
+- `~/app/.env` (chmod 600) holds `IMAGE_TAG`, the tunnel token and the environment variables above.
