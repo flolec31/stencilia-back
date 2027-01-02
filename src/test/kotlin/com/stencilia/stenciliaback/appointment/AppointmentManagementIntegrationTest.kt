@@ -100,7 +100,11 @@ class AppointmentManagementIntegrationTest : AbstractAppointmentIntegrationTest(
     fun `get appointments list returns correct fields for a verified appointment`() {
         val artist = createActivatedArtist()
         val token = jwtService.generateAccessToken(artist.id, Role.ARTIST)
-        val appointment = saveVerifiedAppointment(artist)
+        val appointment = saveVerifiedAppointment(artist).also {
+            it.tattoo.coverUp = true
+            it.tattoo.color = true
+            appointmentRepository.save(it)
+        }
 
         mockMvc.perform(get("/appointment/inbox").header("Authorization", "Bearer $token"))
             .andExpect(status().isOk)
@@ -111,6 +115,9 @@ class AppointmentManagementIntegrationTest : AbstractAppointmentIntegrationTest(
             .andExpect(jsonPath("$.content[0].type").value("CUSTOM"))
             .andExpect(jsonPath("$.content[0].title").value("A beautiful dragon tattoo on my forearm"))
             .andExpect(jsonPath("$.content[0].description").doesNotExist())
+            .andExpect(jsonPath("$.content[0].firstTattoo").value(false))
+            .andExpect(jsonPath("$.content[0].coverUp").value(true))
+            .andExpect(jsonPath("$.content[0].color").value(true))
             .andExpect(jsonPath("$.content[0].style").value("REALISM"))
             .andExpect(jsonPath("$.content[0].receivedAt").isString)
             .andExpect(jsonPath("$.content[0].new").value(true))
